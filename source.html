@@ -113,6 +113,17 @@
             display: block;
         }
 
+        .logo-white-gold-frame {
+            background-color: #FFFFFF;
+            border: 2px solid var(--td-gold);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(212, 175, 55, 0.28);
+            border-radius: 16px;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .logo-white-gold-frame:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 26px rgba(212, 175, 55, 0.35), 0 0 0 1px rgba(212, 175, 55, 0.5);
+        }
         .nav-link-active {
             color: #00979C !important;
             position: relative;
@@ -918,16 +929,42 @@
     <!-- =====================================================================
          3. FOOTER ĐỒNG BỘ · LOGO 3D FULL SÁT MÉP KHÔNG VIỀN TRẮNG
     ====================================================================== -->
-    <footer class="bg-gradient-to-r from-[#004A4D] via-[#00686B] to-[#007D81] text-white/95 py-14 border-t border-td-gold/40">
+    <footer class="bg-gradient-to-r from-[#005A5D] via-[#006D70] to-[#007D81] text-white/95 py-14 border-t border-td-gold/40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
             <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-8 pb-10 border-b border-white/15">
-                <div class="flex items-center gap-4 max-w-md">
-                    <div class="logo-3d-badge w-24 h-20 shrink-0" data-club-logo="footer"></div>
+                <div class="flex items-start gap-4 max-w-md">
+                    <div class="px-2.5 py-1.5 rounded-2xl logo-white-gold-frame flex items-center justify-center shrink-0 shadow-md">
+                        <svg viewBox="0 0 320 225" class="h-12 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo FAST 30 Năm">
+                            <defs>
+                                <linearGradient id="tealNumFooter" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#00B5BC"/>
+                                    <stop offset="55%" stop-color="#00898E"/>
+                                    <stop offset="100%" stop-color="#005F63"/>
+                                </linearGradient>
+                                <linearGradient id="goldRingFooter" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#F7E08B"/>
+                                    <stop offset="45%" stop-color="#D4AF37"/>
+                                    <stop offset="100%" stop-color="#A67C1E"/>
+                                </linearGradient>
+                            </defs>
+                            <text x="28" y="32" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="25" letter-spacing="4" fill="#00898E">FAST</text>
+                            <polygon points="54.5,19.5 57.5,25 51.5,25" fill="#E53E3E"/>
+                            <path d="M32,42 H126 L104,84 H114 C136,84 148,98 148,120 C148,148 126,166 90,166 C60,166 36,154 24,134 L48,118 C56,130 70,138 88,138 C106,138 118,129 118,116 C118,104 108,97 90,97 H72 L94,64 H32 Z" fill="url(#tealNumFooter)" stroke="#D4AF37" stroke-width="3.5" stroke-linejoin="round"/>
+                            <g transform="translate(216, 103)">
+                                <ellipse cx="0" cy="0" rx="64" ry="62" fill="url(#tealNumFooter)" stroke="#D4AF37" stroke-width="3.5"/>
+                                <ellipse cx="4" cy="2" rx="46" ry="45" fill="url(#goldRingFooter)"/>
+                                <ellipse cx="-5" cy="0" rx="34" ry="35" fill="#FFFFFF"/>
+                            </g>
+                            <path d="M44,183 C112,163 202,155 292,158 C296,158 297,163 292,164 C206,169 118,179 50,195 C42,197 38,185 44,183 Z" fill="#00979C" stroke="#D4AF37" stroke-width="2.2"/>
+                            <text x="288" y="185" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="18" letter-spacing="1" fill="#E53E3E">1997 - 2027</text>
+                            <text x="160" y="213" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="13.2" letter-spacing="0.4" fill="#007A7E">AM HIỂU NGHIỆP VỤ, TẬN TÂM ĐỒNG HÀNH</text>
+                        </svg>
+                    </div>
                     <div>
-                        <span class="font-display font-extrabold text-xl sm:text-2xl text-white block tracking-tight">F30N · PICKLEBALL CUP</span>
+                        <span class="font-display font-extrabold text-xl text-white block tracking-tight">F30N · PICKLEBALL CUP</span>
                         <span class="font-display font-bold text-xs text-[#FDE047] uppercase tracking-wider block mt-1">
-                            FAST 30th Anniversary · 1997 – 2027
+                             FAST 30th Anniversary
                         </span>
                     </div>
                 </div>
@@ -936,42 +973,113 @@
                     <h3 class="font-display font-extrabold text-xs text-[#FDE047] uppercase tracking-wider mb-2.5">
                         ĐIỀU HƯỚNG
                     </h3>
-                    <ul class="grid grid-cols-2 gap-x-8 gap-y-1.5 text-xs sm:text-sm text-white/90">
-                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#trang-chu" onclick="switchPageView('home'); return false;" class="hover:text-[#FDE047]">Thư mời</a></li>
-                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#dang-ky" onclick="switchPageView('register'); return false;" class="hover:text-[#FDE047]">Đăng ký</a></li>
-                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#danh-sach-doi" onclick="switchPageView('teams'); return false;" class="hover:text-[#FDE047]">Danh sách</a></li>
-                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#truc-tiep" onclick="switchPageView('operations'); return false;" class="hover:text-[#FDE047]" data-ops-label>Xem trực tiếp</a></li>
+                    <ul class="grid grid-cols-2 sm:grid-cols-2 gap-x-8 gap-y-1.5 text-xs sm:text-sm text-white/90">
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#" onclick="switchPageView('home'); return false;" class="hover:text-[#FDE047]">Thư mời</a></li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#" onclick="switchPageView('register'); return false;" class="hover:text-[#FDE047]">Đăng ký</a></li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#" onclick="switchPageView('teams'); return false;" class="hover:text-[#FDE047]">Danh sách</a></li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#FDE047]"></span><a href="#" onclick="switchPageView('operations'); return false;" class="hover:text-[#FDE047]">Điều hành giải</a></li>
                     </ul>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3 shrink-0">
                     <button type="button" onclick="openLookupModal()" class="px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold border border-white/20 transition-colors">Tra cứu VĐV</button>
-                    <a href="#dang-ky" onclick="switchPageView('register'); return false;" class="px-5 py-2.5 rounded-2xl btn-td-orange text-sm font-bold shadow-lg">Đăng ký</a>
+                    <button type="button" onclick="switchPageView('register')" class="px-5 py-2.5 rounded-2xl btn-td-orange text-sm font-bold shadow-lg">Đăng ký</button>
                 </div>
             </div>
 
-            <div class="py-8 border-b border-white/15">
-                <h3 class="font-display font-extrabold text-xs sm:text-sm text-[#FDE047] uppercase tracking-wider mb-5">
+            <div class="py-10 border-b border-white/15">
+                <h3 class="font-display font-extrabold text-xs sm:text-sm text-[#FDE047] uppercase tracking-wider mb-6">
                     LIÊN HỆ
                 </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm text-white/95">
-                    <div class="p-4 rounded-2xl bg-white/10 border border-white/15 flex items-start gap-3">
-                        <i data-lucide="map-pin" class="w-5 h-5 text-[#FDE047] shrink-0"></i>
-                        <span><strong class="text-white">Văn phòng Hà Nội:</strong> Tầng 3, Tòa nhà CT1B, Khu VOV Mễ Trì, P. Đại Mỗ, TP. Hà Nội</span>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-xs text-white/90">
+                    <div class="p-5 rounded-2xl bg-white/10 border border-white/15 space-y-2.5">
+                        <h4 class="font-display font-extrabold text-sm text-[#FDE047]">Văn phòng tại TP Hà Nội</h4>
+                        <p class="flex items-start gap-2 text-white/90 leading-relaxed">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-[#FDE047] shrink-0 mt-0.5"></i>
+                            <span>Tầng 3, Tòa nhà CT1B, Khu VOV Mễ Trì, P. Đại Mỗ, TP. Hà Nội</span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Website nhận hỗ trợ: <a href="https://hotro.fast.com.vn" target="_blank" rel="noopener noreferrer" class="text-amber-200 underline hover:text-white">hotro.fast.com.vn</a></span>
+                        </p>
+                        <p class="flex items-start gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0 mt-0.5"></i>
+                            <span>Tổng đài: (024) 7108-8288/ 8888-8288</span>
+                        </p>
+                        <p class="text-white/85 pl-6 font-semibold">Hỗ trợ ngoài giờ (8h-21h30)</p>
+                        <p class="text-white/85 pl-6">FAO, HĐĐT: (024) 7108-8288/ 8888-8288 (line 4)</p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Phần mềm khác: <a href="tel:0981195590" class="hover:text-[#FDE047]">098-119-5590</a></span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Góp ý, phản ánh: <a href="tel:0903400131" class="hover:text-[#FDE047]">090-340-0131</a></span>
+                        </p>
                     </div>
-                    <div class="p-4 rounded-2xl bg-white/10 border border-white/15 flex items-start gap-3">
-                        <i data-lucide="map-pin" class="w-5 h-5 text-[#FDE047] shrink-0"></i>
-                        <span><strong class="text-white">Văn phòng TP. HCM:</strong> Số 29, Đường số 18, P. Hiệp Bình, TP. HCM</span>
+
+                    <div class="p-5 rounded-2xl bg-white/10 border border-white/15 space-y-2.5">
+                        <h4 class="font-display font-extrabold text-sm text-[#FDE047]">Văn phòng tại TP HCM</h4>
+                        <p class="flex items-start gap-2 text-white/90 leading-relaxed">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-[#FDE047] shrink-0 mt-0.5"></i>
+                            <span>Số 29, Đường số 18, P. Hiệp Bình, TP. HCM</span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Website nhận hỗ trợ: <a href="https://hotro.fast.com.vn" target="_blank" rel="noopener noreferrer" class="text-amber-200 underline hover:text-white">hotro.fast.com.vn</a></span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Tổng đài: <a href="tel:02871088788" class="hover:text-[#FDE047]">(028) 7108-8788</a></span>
+                        </p>
+                        <p class="flex items-start gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0 mt-0.5"></i>
+                            <span>Tổng đài CSKH (hỗ trợ ngoài giờ): <a href="tel:19006811" class="hover:text-[#FDE047]">1900-6811</a> (8h-22h)</span>
+                        </p>
                     </div>
-                    <div class="p-4 rounded-2xl bg-white/10 border border-white/15 flex items-start gap-3">
-                        <i data-lucide="globe" class="w-5 h-5 text-[#FDE047] shrink-0"></i>
-                        <span>Website: <a href="https://www.fast.com.vn" target="_blank" rel="noopener noreferrer" class="text-amber-200 underline hover:text-white">fast.com.vn</a></span>
+
+                    <div class="p-5 rounded-2xl bg-white/10 border border-white/15 space-y-2.5">
+                        <h4 class="font-display font-extrabold text-sm text-[#FDE047]">Văn phòng tại TP Đà Nẵng</h4>
+                        <p class="flex items-start gap-2 text-white/90 leading-relaxed">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-[#FDE047] shrink-0 mt-0.5"></i>
+                            <span>10B Nguyễn Chí Thanh, Phường Hải Châu, TP. Đà Nẵng</span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Website nhận hỗ trợ: <a href="https://hotro.fast.com.vn" target="_blank" rel="noopener noreferrer" class="text-amber-200 underline hover:text-white">hotro.fast.com.vn</a></span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Tổng đài: <a href="tel:02363810532" class="hover:text-[#FDE047]">(0236) 381-0532</a></span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Hỗ trợ ngoài giờ: <a href="tel:0905888462" class="hover:text-[#FDE047]">090-588-8462</a> (8h-22h)</span>
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-white/10 border border-white/15 space-y-3">
+                        <h4 class="font-display font-extrabold text-sm text-[#FDE047]">Kênh trực tuyến</h4>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="mail" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Email: <a href="mailto:info@fast.com.vn" class="text-amber-200 underline hover:text-white">info@fast.com.vn</a></span>
+                        </p>
+                        <p class="flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4 h-4 text-[#FDE047] shrink-0"></i>
+                            <span>Website: <a href="https://www.fast.com.vn" target="_blank" rel="noopener noreferrer" class="text-amber-200 underline hover:text-white">www.fast.com.vn</a></span>
+                        </p>
+
+                        <!-- <h4 class="font-display font-extrabold text-sm text-[#FDE047]">BTC</h4> -->
+                        <!-- <p class="text-teal-100/90 leading-relaxed pt-1">
+                            Ban Tổ Chức Giải Pickleball Giao Lưu – Chào mừng FAST 30 Năm (1997 – 2027).
+                        </p> -->
                     </div>
                 </div>
             </div>
 
             <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-teal-100/80">
-                <p>© 2027 FAST · F30N Pickleball Cup · FAST 30th Anniversary</p>
+                <p>© 2027 FAST Software Company</p>
                 <p class="italic text-amber-200/90">“Am hiểu nghiệp vụ, Tận tâm đồng hành”</p>
             </div>
         </div>
@@ -2224,7 +2332,7 @@
         }
 
         let toastTimer = null;
-        function showToast(msg) {
+        function showToast(msg, durationMs = 3200) {
             const box = document.getElementById('toast-box');
             const text = document.getElementById('toast-message');
             if (!box || !text) return;
@@ -2233,7 +2341,7 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 box.classList.add('translate-y-20', 'opacity-0');
-            }, 3200);
+            }, durationMs);
         }
 
         // ==================== PHÂN QUYỀN CHẶT CHẼ ====================
@@ -2773,7 +2881,9 @@
                 const role = await resolveRoleForUid(session.uid);
                 if (role === 'GUEST') {
                     saveAuthSession(null);
-                    showToast('⚠️ Tài khoản này chưa được cấp quyền BTC / Trọng tài.');
+                    const branch = target === 'REFEREE' ? REFEREES_PATH : ADMINS_PATH;
+                    console.warn(`Chưa có quyền: thêm ${branch}/${session.uid} = true (kiểu boolean) trên Firebase Console`);
+                    showToast(`⚠️ Đăng nhập đúng nhưng chưa được cấp quyền. Trên Firebase Console, thêm ${branch} › ${session.uid} = true (không có dấu ngoặc kép).`, 15000);
                     return;
                 }
                 currentRole = role;

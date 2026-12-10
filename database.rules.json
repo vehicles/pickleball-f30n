@@ -1,0 +1,107 @@
+{
+  // Realtime Database rules — project Firebase riêng của F30N Pickleball Cup
+  // Dán toàn bộ file này vào Firebase Console > Realtime Database > Rules > Publish.
+  //  - BTC       = tài khoản Firebase Auth có f30n_admins/{uid} = true
+  //  - Trọng tài = tài khoản có f30n_referees/{uid} = true
+  //  - Khách: chỉ được TẠO MỚI lượt đăng ký (khi cổng chưa khóa); không sửa, không xóa.
+  //  - SĐT nằm ở f30n_private: chỉ BTC đọc được. Nhánh công khai cấm có trường phone.
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    // ===================== DANH SÁCH QUYỀN (chỉ sửa trên Firebase Console) =====================
+    "f30n_admins": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+    "f30n_referees": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+
+    // ===================== TRẠNG THÁI GIẢI (BTC + Trọng tài ghi) =====================
+    "f30n_cup": {
+      ".read": true,
+      ".write": "auth != null && newData.exists() && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
+      ".validate": "newData.hasChild('updatedAt')",
+      "athletes": {
+        "$i": {
+          ".validate": "newData.hasChildren(['id', 'name'])",
+          "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+          "phone":  { ".validate": false },
+          "avatar": { ".validate": "newData.isString() && newData.val().length <= 150000" },
+          "rating": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+          "$f":     { ".validate": "(newData.isString() && newData.val().length <= 300) || newData.isNumber() || newData.isBoolean()" }
+        }
+      },
+      "teams": {
+        "$t": {
+          "$f": { ".validate": "(newData.isString() && newData.val().length <= 200) || newData.isNumber() || newData.isBoolean()" }
+        }
+      },
+      "matches": {
+        "$m": {
+          "scoreA": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+          "scoreB": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+          "$f":     { ".validate": "(newData.isString() && newData.val().length <= 200) || newData.isNumber() || newData.isBoolean()" }
+        }
+      },
+      "$other": { ".validate": "(newData.isString() && newData.val().length <= 500) || newData.isNumber() || newData.isBoolean()" }
+    },
+
+    // ===================== ĐĂNG KÝ CỦA KHÁCH (chỉ tạo mới, khi cổng chưa khóa) =====================
+    "f30n_registrations": {
+      ".read": true,
+      ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
+      "$athId": {
+        ".write": "!data.exists() && newData.exists() && root.child('f30n_cup').child('rosterLocked').val() !== true",
+        ".validate": "newData.hasChildren(['id', 'name']) && newData.child('id').val() === $athId",
+        "name":            { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+        "phone":           { ".validate": false },
+        "avatar":          { ".validate": "newData.isString() && newData.val().length <= 150000" },
+        "rating":          { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+        "pendingApproval": { ".validate": "newData.val() === true" },
+        "$f":              { ".validate": "(newData.isString() && newData.val().length <= 300) || newData.isNumber() || newData.isBoolean()" }
+      }
+    },
+
+    // ===================== VĐV TỰ SỬA HỒ SƠ (ghi được khi kèm đúng SĐT đã đăng ký) =====================
+    "f30n_athlete_edits": {
+      ".read": true,
+      ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
+      "$athId": {
+        ".write": "newData.exists() && newData.child('updatedAt').val() === now && root.child('f30n_private').child('athlete_phones').child($athId).exists() && newData.parent().parent().child('f30n_edit_proofs').child($athId).child('phone').val() === root.child('f30n_private').child('athlete_phones').child($athId).val() && newData.parent().parent().child('f30n_edit_proofs').child($athId).child('updatedAt').val() === now",
+        ".validate": "newData.hasChildren(['name', 'updatedAt'])",
+        "name":      { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+        "club":      { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "gender":    { ".validate": "newData.val() === 'Nam' || newData.val() === 'Nữ'" },
+        "rating":    { ".validate": "newData.isNumber() && newData.val() >= 1.5 && newData.val() <= 6" },
+        "avatar":    { ".validate": "newData.isString() && newData.val().length <= 150000" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other":    { ".validate": false }
+      }
+    },
+
+    // Bản xác minh SĐT kèm mỗi lần VĐV tự sửa (chỉ BTC đọc; chỉ ghi được khi SĐT khớp)
+    "f30n_edit_proofs": {
+      ".read": "auth != null && root.child('f30n_admins').child(auth.uid).val() === true",
+      ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
+      "$athId": {
+        ".write": "newData.exists() && newData.child('updatedAt').val() === now && root.child('f30n_private').child('athlete_phones').child($athId).exists() && newData.child('phone').val() === root.child('f30n_private').child('athlete_phones').child($athId).val()",
+        "phone":     { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other":    { ".validate": false }
+      }
+    },
+
+    // ===================== SĐT VĐV (chỉ BTC đọc; khách chỉ được ghi lần đầu) =====================
+    "f30n_private": {
+      ".read": "auth != null && root.child('f30n_admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('f30n_admins').child(auth.uid).val() === true",
+      "athlete_phones": {
+        "$athId": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        }
+      }
+    }
+  }
+}

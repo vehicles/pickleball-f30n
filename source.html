@@ -5,7 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Giải Pickleball Giao Lưu – Chào Mừng FAST 30 Năm (1997 – 2027) | F30N · FAST 30th Anniversary">
     <title>F30N Pickleball · FAST 30th Anniversary</title>
-    
+
+    <!-- Ảnh & mô tả khi gửi link qua Zalo / Facebook / Messenger (Open Graph) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="F30N Pickleball Cup">
+    <meta property="og:url" content="https://vehicles.github.io/pickleball-f30n/">
+    <meta property="og:title" content="F30N Pickleball Cup · Mừng FAST 30 năm">
+    <meta property="og:description" content="Giải Pickleball giao lưu cùng Đối tác, Khách hàng & FAST (1997 – 2027). Đăng ký VĐV, xem danh sách đội và tỷ số trực tiếp.">
+    <meta property="og:image" content="https://vehicles.github.io/pickleball-f30n/hero-f30n.jpg">
+    <meta property="og:image:secure_url" content="https://vehicles.github.io/pickleball-f30n/hero-f30n.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="268">
+    <meta property="og:image:alt" content="FAST 30 năm · Am hiểu nghiệp vụ, Tận tâm đồng hành">
+    <meta property="og:locale" content="vi_VN">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://vehicles.github.io/pickleball-f30n/">
+
     <link rel="icon" type="image/png" href="logo-30-removebg-preview.png" id="app-favicon">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -309,7 +325,7 @@
                             <!-- Cột phải: HÌNH ẢNH 3 BACKDROP CHÍNH THỨC TRANG CHỦ -->
                             <div class="lg:col-span-6 flex flex-col items-center justify-center">
                                 <div class="w-full rounded-3xl p-2.5 sm:p-3.5 bg-gradient-to-b from-white/15 to-[#00282A]/90 border-2 border-[#E5C158] shadow-2xl space-y-3">
-                                    <div class="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#E5C158]/60 bg-[#003E41] shadow-inner" id="hero-backdrop-frame"></div>
+                                    <div class="relative w-full aspect-[512/268] rounded-2xl overflow-hidden border border-[#E5C158]/60 bg-[#003E41] shadow-inner" id="hero-backdrop-frame"></div>
                                     <div class="px-2 flex items-center justify-center text-xs">
                                         <span id="hero-reg-counter-pill" class="px-2.5 py-0.5 rounded-full bg-white/15 text-teal-100 font-bold">0 VĐV đã đăng ký</span>
                                     </div>
@@ -319,15 +335,15 @@
 
                         <!-- 4 Quick Spec Cards -->
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8 pt-6 border-t border-white/15 text-left">
-                            <div class="p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
+                            <div class="p-3 sm:p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
                                 <div class="flex items-center gap-2 text-[#FDE047] text-xs font-bold uppercase tracking-wider mb-1">
                                     <i data-lucide="calendar-clock" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Thời gian</span>
                                 </div>
                                 <p id="spec-time-main" class="font-display font-bold text-white text-sm sm:text-base">07:00 – 14:30</p>
-                                <p id="spec-time-sub" class="text-xs text-white/85">Đấu sáng · Gala trưa</p>
+                                <p id="spec-time-sub" class="text-xs text-white/85">Gala trưa 12:00</p>
                             </div>
-                            <div class="p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
+                            <div class="p-3 sm:p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
                                 <div class="flex items-center gap-2 text-[#FDE047] text-xs font-bold uppercase tracking-wider mb-1">
                                     <i data-lucide="users" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Đội hình</span>
@@ -335,21 +351,21 @@
                                 <p id="spec-teams-summary" class="font-display font-bold text-white text-sm sm:text-base">Chờ BTC xếp đội</p>
                                 <p id="spec-reg-count-sub" class="text-xs text-white/85">0 VĐV đã đăng ký</p>
                             </div>
-                            <div class="p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
+                            <div class="p-3 sm:p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
                                 <div class="flex items-center gap-2 text-[#FDE047] text-xs font-bold uppercase tracking-wider mb-1">
                                     <i data-lucide="repeat" class="w-3.5 h-3.5 shrink-0"></i>
-                                    <span>Thể thức MLP</span>
+                                    <span>Thể thức</span>
                                 </div>
-                                <p id="spec-wave-summary" class="font-display font-bold text-white text-sm sm:text-base">Cuộn sóng 5 điểm</p>
+                                <p id="spec-wave-summary" class="font-display font-bold text-white text-sm sm:text-base">Sóng 5 điểm</p>
                                 <p id="spec-target-summary" class="text-xs text-white/85">Chạm 45 điểm</p>
                             </div>
-                            <div onclick="switchPageView('operations')" class="cursor-pointer p-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-sm transition-colors">
+                            <div onclick="switchPageView('operations')" class="cursor-pointer p-3 sm:p-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-sm transition-colors">
                                 <div class="flex items-center gap-2 text-[#FDE047] text-xs font-bold uppercase tracking-wider mb-1">
                                     <i data-lucide="trophy" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Lịch đấu →</span>
                                 </div>
-                                <p id="spec-matches-summary" class="font-display font-bold text-white text-sm sm:text-base">Vòng tròn 1 lượt</p>
-                                <p id="spec-matches-sub" class="text-xs text-white/85">BTC tạo lịch sau khi duyệt VĐV</p>
+                                <p id="spec-matches-summary" class="font-display font-bold text-white text-sm sm:text-base">Vòng tròn</p>
+                                <p id="spec-matches-sub" class="text-xs text-white/85">Chờ BTC xếp lịch</p>
                             </div>
                         </div>
                     </div>
@@ -1378,8 +1394,11 @@
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getF30nEmblemSvg().trim());
         }
 
-        // Ảnh nền khung hero: logo FAST 30 trên nền trắng + tên giải (không cần file ảnh riêng)
-        function getHeroBackdropHtml() {
+        // Ảnh hero: ảnh F30N ban đầu (cũng là ảnh xem trước khi gửi link qua Zalo, xem thẻ og:image)
+        const HERO_IMAGE_SRC = 'hero-f30n.jpg';
+
+        // Khung dự phòng khi ảnh hero không tải được: logo FAST 30 trên nền trắng + tên giải
+        function getHeroFallbackHtml() {
             return `
                 <div class="w-full h-full flex flex-col items-center justify-center gap-3 sm:gap-4 bg-white px-6 py-5"
                      style="background: radial-gradient(circle at 85% 15%, rgba(212,175,55,0.18), transparent 45%), radial-gradient(circle at 10% 90%, rgba(0,151,156,0.14), transparent 50%), #FFFFFF;">
@@ -1390,6 +1409,14 @@
                         <div class="text-xs sm:text-sm font-bold text-[#B8860B] tracking-wider uppercase whitespace-nowrap">FAST 30th Anniversary</div>
                     </div>
                 </div>
+            `;
+        }
+
+        function getHeroBackdropHtml() {
+            return `
+                <img src="${escapeHTML(HERO_IMAGE_SRC)}" alt="FAST 30N · Am hiểu nghiệp vụ, Tận tâm đồng hành" class="w-full h-full object-cover block"
+                     onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <div style="display:none;" class="w-full h-full">${getHeroFallbackHtml()}</div>
             `;
         }
 
@@ -2679,11 +2706,11 @@
 
             const specRegSub = document.getElementById('spec-reg-count-sub');
             if (specRegSub) {
-                specRegSub.textContent = (pendingAth ? `${approvedAth} VĐV · ${pendingAth} chờ duyệt` : `${approvedAth} VĐV đã duyệt`);
+                specRegSub.textContent = (pendingAth ? `${approvedAth} VĐV · ${pendingAth} chờ duyệt` : `${approvedAth} VĐV`);
             }
 
             const specWave = document.getElementById('spec-wave-summary');
-            if (specWave) specWave.textContent = `Cuộn sóng ${waveStep} điểm`;
+            if (specWave) specWave.textContent = `Sóng ${waveStep} điểm`;
 
             const specTarget = document.getElementById('spec-target-summary');
             if (specTarget) specTarget.textContent = `Chạm ${targetPts} điểm`;
@@ -2691,8 +2718,8 @@
             const specMatchesSub = document.getElementById('spec-matches-sub');
             if (specMatchesSub) {
                 specMatchesSub.textContent = mCount > 0
-                    ? `${mCount} trận tranh Cúp F30N`
-                    : 'BTC tạo lịch sau khi duyệt VĐV';
+                    ? `${mCount} trận`
+                    : 'Chờ BTC xếp lịch';
             }
 
             const inviteFmt = document.getElementById('invite-format-summary');

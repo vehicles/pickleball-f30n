@@ -870,10 +870,10 @@
                         <div class="grid sm:grid-cols-12 gap-3 items-end">
                             <div class="sm:col-span-4">
                                 <label class="block text-xs font-bold text-td-textMain uppercase mb-1">Số đội vào vòng trong</label>
-                                <select id="btc-playoff-size-select" class="w-full px-3.5 py-2.5 rounded-2xl border border-td-border bg-white text-sm font-bold text-td-dark outline-none focus:border-td-primary"></select>
+                                <select id="btc-playoff-size-select" onchange="savePlayoffChoice()" class="w-full px-3.5 py-2.5 rounded-2xl border border-td-border bg-white text-sm font-bold text-td-dark outline-none focus:border-td-primary"></select>
                             </div>
                             <div class="sm:col-span-3 pb-2">
-                                <label class="inline-flex items-center gap-2 text-sm font-bold text-td-dark"><input type="checkbox" id="btc-playoff-third-check" class="w-4 h-4"> Có trận tranh hạng 3</label>
+                                <label class="inline-flex items-center gap-2 text-sm font-bold text-td-dark"><input type="checkbox" id="btc-playoff-third-check" onchange="savePlayoffChoice()" class="w-4 h-4"> Có trận tranh hạng 3</label>
                             </div>
                             <div class="sm:col-span-5">
                                 <button type="button" onclick="buildWavePlayoff()" class="w-full py-2.5 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">
@@ -881,7 +881,7 @@
                                 </button>
                             </div>
                         </div>
-                        <p id="btc-playoff-hint" class="text-xs text-td-textMuted">Đánh xong vòng tròn, BTC chọn số đội đứng đầu bảng xếp hạng vào vòng trong rồi bấm tạo nhánh. Đội thắng tự đi tiếp vào trận sau.</p>
+                        <p id="btc-playoff-hint" class="text-xs text-td-textMuted">BTC chọn trước số đội vào vòng trong. Đánh xong vòng tròn, BTC hoặc Trọng tài bấm tạo nhánh (Trọng tài có nút ngay trên trang điều hành). Đội thắng tự đi tiếp.</p>
                     </div>
                 </div>
 
@@ -4659,7 +4659,15 @@
                 <h4 class="font-display font-extrabold text-base sm:text-lg text-td-dark">${title}</h4>${sub ? `<span class="text-xs text-td-textMuted">${sub}</span>` : ''}</div>`;
             const champHtml = champ ? `<div class="lg:col-span-2 px-4 py-3 rounded-3xl bg-gradient-to-r from-[#B45309] to-[#F59E0B] text-white text-center font-display font-black text-base sm:text-lg shadow-md">🏆 VÔ ĐỊCH: ${escapeHTML(appState.teams[champ]?.name || champ)}</div>` : '';
 
-            matchesBox.innerHTML = champHtml + (hasKo ? header('Vòng tròn', '') : '') + appState.matches.map(m => {
+            let ctaHtml = '';
+            if (canScoreMatches() && canRefereeBuildPlayoff()) {
+                const ps = playoffSettings();
+                ctaHtml = `<div class="lg:col-span-2 p-4 rounded-3xl bg-violet-50 border-2 border-violet-300 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-sm font-bold text-violet-900">✅ Vòng tròn đã đánh xong. Tạo nhánh vòng trong cho <strong>${ps.size} đội</strong> đứng đầu${ps.third && ps.size >= 4 ? ' (có tranh hạng 3)' : ''}.</span>
+                    <button type="button" onclick="buildWavePlayoff(true)" class="px-5 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-extrabold shadow-md">🏆 Tạo nhánh vòng trong</button>
+                </div>`;
+            }
+            matchesBox.innerHTML = champHtml + ctaHtml + (hasKo ? header('Vòng tròn', '') : '') + appState.matches.map(m => {
                 const koHead = m.id === firstKoId ? header('🏆 Vòng trong', 'Đội thắng đi tiếp') : '';
                 if (m.stage === 'ko' && (!m.teamA || !m.teamB)) {
                     const nameOrWait = (id, feed) => id ? (appState.teams[id]?.name || id) : describePlayoffFeed(feed);
@@ -4893,16 +4901,42 @@
             }
         }
 
-        async function buildWavePlayoff() {
-            if (!isBtcMode()) {
-                showToast('Chỉ chế độ BTC mới được tạo nhánh vòng trong.');
-                openRoleAuthModal('BTC');
+        // Trọng tài: chỉ tạo được khi vòng tròn đã xong và chưa có nhánh, theo số đội / tranh hạng 3 BTC đã chọn
+        function canRefereeBuildPlayoff() {
+            const rr = appState.matches.filter(m => m.stage !== 'ko');
+            const t = getTargetScore();
+            const tCount = Object.keys(appState.teams || {}).length;
+            return rr.length > 0 && tCount >= 2 && rr.every(m => m.scoreA >= t || m.scoreB >= t)
+                && !appState.matches.some(m => m.stage === 'ko');
+        }
+
+        // BTC chọn trước số đội / tranh hạng 3 để Trọng tài bấm tạo nhánh trên trang điều hành
+        function savePlayoffChoice() {
+            if (!isBtcMode()) return;
+            appState.koSize = parseInt(document.getElementById('btc-playoff-size-select')?.value || '4', 10) || 4;
+            appState.koThird = Boolean(document.getElementById('btc-playoff-third-check')?.checked);
+            saveState();
+            renderOperationsView();
+        }
+
+        function playoffSettings() {
+            const tCount = Object.keys(appState.teams || {}).length;
+            const sizes = [2, 4, 8, 16].filter(n => n <= Math.max(2, tCount));
+            const want = Number(appState.koSize) || 4;
+            return { size: sizes.includes(want) ? want : sizes[sizes.length - 1], third: Boolean(appState.koThird) };
+        }
+
+        async function buildWavePlayoff(fromOps = false) {
+            const btc = isBtcMode();
+            if (!btc && !(canScoreMatches() && canRefereeBuildPlayoff())) {
+                showToast(canScoreMatches() ? 'Trọng tài chỉ tạo được nhánh vòng trong khi vòng tròn đã đánh xong và chưa có nhánh.' : 'Chỉ BTC / Trọng tài mới được tạo nhánh vòng trong.');
                 return;
             }
             const rr = appState.matches.filter(m => m.stage !== 'ko');
             if (!rr.length) { showToast('⚠️ Chưa có lịch vòng tròn. Hãy xếp đội & tạo lịch trước.'); return; }
-            const size = parseInt(document.getElementById('btc-playoff-size-select')?.value || '4', 10);
-            const third = Boolean(document.getElementById('btc-playoff-third-check')?.checked);
+            const saved = playoffSettings();
+            const size = (btc && !fromOps) ? parseInt(document.getElementById('btc-playoff-size-select')?.value || String(saved.size), 10) : saved.size;
+            const third = (btc && !fromOps) ? Boolean(document.getElementById('btc-playoff-third-check')?.checked) : saved.third;
             const tCount = Object.keys(appState.teams || {}).length;
             if (!PLAYOFF_NAMES[size] || size > tCount) { showToast('⚠️ Số đội vào vòng trong lớn hơn số đội của giải.'); return; }
             const t = getTargetScore();

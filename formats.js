@@ -727,8 +727,9 @@
     }
 
     async function buildKoFromGroups() {
-        if (!isBtcMode()) return;
         const f = getFmt();
+        // Trọng tài cũng tạo được nhánh vòng trong, nhưng chỉ lần đầu (tạo lại là việc của BTC)
+        if (!isBtcMode() && !(canScoreMatches() && !f.koBuilt)) { showToast('Chỉ BTC mới được tạo lại nhánh vòng trong.'); return; }
         const groupMs = appState.matches.filter(m => m.stage === 'group');
         if (!groupMs.length || groupMs.some(m => !m.done)) { showToast('Vòng bảng chưa kết thúc.'); return; }
         if (f.koBuilt && !(await uiConfirm({ title: 'Tạo lại vòng loại trực tiếp?', message: 'Kết quả nhánh hiện tại sẽ bị xóa.', confirmText: 'Tạo lại', danger: true }))) return;
@@ -757,7 +758,7 @@
     }
 
     async function nextRound() {
-        if (!isBtcMode()) return;
+        if (!canScoreMatches()) return;
         const f = getFmt();
         const cur = appState.matches.filter(m => m.rnd === f.round && (m.stage === 'swiss' || m.stage === 'kotc'));
         if (cur.some(m => !m.done)) { showToast('Lượt hiện tại chưa đánh xong.'); return; }
@@ -1225,7 +1226,29 @@
         const order = { live: 0, ready: 1, wait: 2, done: 3 };
         const state = (m) => (m.done ? 'done' : (m.isLive ? 'live' : ((m.stage === 'rot' || (m.teamA && m.teamB)) ? 'ready' : 'wait')));
         const sorted = [...ms].sort((a, b) => (order[state(a)] - order[state(b)]) || (num(a.rnd) - num(b.rnd)) || String(a.id).localeCompare(String(b.id)));
-        box.innerHTML = sorted.map(m => matchCard(m, editable, f.cfg)).join('');
+        box.innerHTML = nextStepCta(f) + sorted.map(m => matchCard(m, editable, f.cfg)).join('');
+    }
+
+    // Nút cho Trọng tài / BTC ngay trên trang điều hành: chỉ hiện khi vòng hiện tại đã xong và vòng sau chưa có
+    function nextStepCta(f) {
+        if (!canScoreMatches()) return '';
+        const ms = appState.matches || [];
+        const wrap = (text, btn) => `<div class="lg:col-span-2 p-4 rounded-3xl bg-violet-50 border-2 border-violet-300 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-sm font-bold text-violet-900">${text}</span>${btn}</div>`;
+        const btnCls = 'px-5 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-extrabold shadow-md';
+        if (['doubles_fixed', 'doubles_balanced', 'singles'].includes(currentFormat) && f.cfg.structure === 'group_ko' && !f.koBuilt) {
+            const g = ms.filter(m => m.stage === 'group');
+            if (g.length && g.every(m => m.done)) {
+                return wrap('✅ Vòng bảng đã đánh xong.', `<button type="button" onclick="TDF.buildKoFromGroups()" class="${btnCls}">🏆 Tạo nhánh vòng trong</button>`);
+            }
+        }
+        if (['swiss', 'king_court'].includes(currentFormat) && f.round > 0 && f.round < (f.cfg.rounds || 1)) {
+            const cur = ms.filter(m => m.rnd === f.round && (m.stage === 'swiss' || m.stage === 'kotc'));
+            if (cur.length && cur.every(m => m.done)) {
+                return wrap(`✅ Lượt ${f.round} đã đánh xong.`, `<button type="button" onclick="TDF.nextRound()" class="${btnCls}">▶ Tạo lượt ${f.round + 1} / ${f.cfg.rounds}</button>`);
+            }
+        }
+        return '';
     }
 
     function summaryText() {

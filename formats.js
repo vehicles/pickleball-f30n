@@ -935,12 +935,12 @@
             panel.dataset.fmt = currentFormat;
             rulesRow?.classList.remove('hidden');
             arrangeRow?.classList.remove('hidden');
-            if (title) title.textContent = 'Duyệt Hồ Sơ VĐV, Cấu Hình Cuộn Sóng & Xếp Đội Tạo Lịch';
+            if (title) title.textContent = 'Thể Thức Thi Đấu, Luật & Tạo Lịch';
             return;
         }
         rulesRow?.classList.add('hidden');
         arrangeRow?.classList.toggle('hidden', currentFormat !== 'mlp_standard');
-        if (title) title.textContent = `Duyệt Hồ Sơ VĐV & Tạo Lịch · ${FORMATS[currentFormat].name}`;
+        if (title) title.textContent = `Thể Thức Thi Đấu & Tạo Lịch · ${FORMATS[currentFormat].name}`;
         const { cfg, round, koBuilt } = getFmt();
         const fields = [];
         const isGroupFamily = ['doubles_fixed', 'doubles_balanced', 'singles'].includes(currentFormat);

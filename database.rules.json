@@ -44,6 +44,13 @@
           "$f":     { ".validate": "(newData.isString() && newData.val().length <= 200) || newData.isNumber() || newData.isBoolean()" }
         }
       },
+      // Thể thức thi đấu BTC chọn (formats.js): {type, cfg{...}, round, koBuilt, queue[], pinned}
+      "fmt": {
+        "type":  { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "cfg":   { "$k": { ".validate": "(newData.isString() && newData.val().length <= 40) || newData.isNumber() || newData.isBoolean()" } },
+        "queue": { "$i": { ".validate": "newData.isString() && newData.val().length <= 40" } },
+        "$f":    { ".validate": "(newData.isString() && newData.val().length <= 40) || newData.isNumber() || newData.isBoolean()" }
+      },
       "$other": { ".validate": "(newData.isString() && newData.val().length <= 500) || newData.isNumber() || newData.isBoolean()" }
     },
 

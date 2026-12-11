@@ -664,7 +664,7 @@
                                 Đồng Bộ Dữ Liệu Trực Tuyến (Firebase Realtime Database)
                             </h3>
                             <p class="text-xs text-td-textMuted">
-                                Lưu tự động vào <code>localStorage</code> và đồng bộ theo thời gian thực lên Firebase khi cấu hình URL Database.
+                                Dữ liệu tự đồng bộ theo thời gian thực lên Firebase của F30N (đã cấu hình sẵn, không cần khai báo).
                             </p>
                         </div>
                         <span id="fb-sync-status-badge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold">
@@ -673,39 +673,6 @@
                     </div>
 
                     <div class="space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-xs font-bold text-td-textMain uppercase tracking-wider">Chế độ nhập cấu hình</span>
-                            <div class="inline-flex rounded-xl bg-td-body p-1 border border-td-border text-xs font-bold">
-                                <button type="button" id="fb-mode-btn-json" onclick="switchFbInputMode('json')" class="px-3 py-1 rounded-lg bg-td-primary text-white transition">
-                                    { } Dán JSON cấu hình
-                                </button>
-                                <button type="button" id="fb-mode-btn-form" onclick="switchFbInputMode('form')" class="px-3 py-1 rounded-lg text-slate-600 hover:text-td-dark transition">
-                                    Nhập từng ô (URL / Secret)
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="fb-input-json-box" class="space-y-2">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <label class="block text-xs font-bold text-td-textMain uppercase">JSON cấu hình Firebase (Realtime Database URL, Secret/Auth)</label>
-                                <button type="button" onclick="fillSampleFirebaseJson()" class="text-xs font-bold text-td-primary hover:underline">
-                                    Chèn mẫu JSON
-                                </button>
-                            </div>
-                            <textarea id="fb-config-json-input" rows="3" placeholder='{"databaseURL":"https://your-project-default-rtdb.firebaseio.com","databaseSecret":""}' class="w-full px-3.5 py-2.5 rounded-2xl border border-td-border bg-td-body text-xs font-mono outline-none focus:border-td-primary"></textarea>
-                        </div>
-
-                        <div id="fb-input-form-box" class="hidden grid sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold text-td-textMain uppercase mb-1">Firebase Realtime Database URL</label>
-                                <input type="url" id="fb-db-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 rounded-2xl border border-td-border bg-td-body text-xs sm:text-sm font-mono outline-none focus:border-td-primary">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-td-textMain uppercase mb-1">Database Secret / Auth (tùy chọn)</label>
-                                <input type="password" id="fb-db-secret-input" placeholder="Để trống nếu Rules mở hoặc dùng token" class="w-full px-3.5 py-2.5 rounded-2xl border border-td-border bg-td-body text-xs sm:text-sm outline-none focus:border-td-primary">
-                            </div>
-                        </div>
-
                         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
                             <button type="button" onclick="saveFirebaseConfigAndSync()" class="py-2.5 px-4 rounded-2xl btn-td-primary text-xs font-extrabold shadow-xs">
                                 💾 Lưu & Đẩy lên Firebase
@@ -1670,20 +1637,10 @@
         let privateAthletePhones = {};
         let lastRemoteMain = null;
 
+        // Cấu hình Firebase gán cứng: luôn dùng DB của project F30N (bỏ phần khai báo URL / Secret trên giao diện).
+        // Xóa cấu hình cũ từng lưu trong trình duyệt để không còn trỏ nhầm DB hoặc dùng Secret cũ.
+        try { localStorage.removeItem(FB_CONFIG_KEY); } catch (_) {}
         function loadFirebaseConfig() {
-            try {
-                const raw = localStorage.getItem(FB_CONFIG_KEY);
-                if (raw) {
-                    const cfg = JSON.parse(raw);
-                    if (cfg && cfg.url) {
-                        return {
-                            url: (cfg.url || '').trim().replace(/\/+$/, ''),
-                            secret: (cfg.secret || '').trim()
-                        };
-                    }
-                }
-            } catch (_) {}
-            // Mặc định dùng DB của project F30N: mọi thiết bị đều đồng bộ, không cần cấu hình tay
             return { url: DEFAULT_DB_URL, secret: '' };
         }
 
@@ -1699,100 +1656,6 @@
                 badge.className = 'px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold';
             } else {
                 badge.className = 'px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold';
-            }
-        }
-
-        let fbInputMode = 'json';
-
-        function switchFbInputMode(mode) {
-            fbInputMode = mode === 'form' ? 'form' : 'json';
-            const btnJson = document.getElementById('fb-mode-btn-json');
-            const btnForm = document.getElementById('fb-mode-btn-form');
-            const boxJson = document.getElementById('fb-input-json-box');
-            const boxForm = document.getElementById('fb-input-form-box');
-
-            if (fbInputMode === 'json') {
-                if (btnJson) btnJson.className = 'px-3 py-1 rounded-lg bg-td-primary text-white transition';
-                if (btnForm) btnForm.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-td-dark transition';
-                boxJson?.classList.remove('hidden');
-                boxForm?.classList.add('hidden');
-                syncFormToJsonBox();
-            } else {
-                if (btnForm) btnForm.className = 'px-3 py-1 rounded-lg bg-td-primary text-white transition';
-                if (btnJson) btnJson.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-td-dark transition';
-                boxForm?.classList.remove('hidden');
-                boxJson?.classList.add('hidden');
-                parseJsonBoxToFormInputs(false);
-            }
-        }
-
-        function fillSampleFirebaseJson() {
-            const ta = document.getElementById('fb-config-json-input');
-            if (!ta) return;
-            ta.value = JSON.stringify({
-                databaseURL: 'https://your-project-default-rtdb.firebaseio.com',
-                databaseSecret: ''
-            }, null, 2);
-            showToast('Đã chèn mẫu JSON cấu hình Firebase.');
-        }
-
-        function syncFormToJsonBox() {
-            const uInp = document.getElementById('fb-db-url-input');
-            const sInp = document.getElementById('fb-db-secret-input');
-            const ta = document.getElementById('fb-config-json-input');
-            if (!ta) return;
-            const url = (uInp?.value || '').trim().replace(/\/+$/, '');
-            const secret = (sInp?.value || '').trim();
-            if (url || secret) {
-                ta.value = JSON.stringify({ databaseURL: url, databaseSecret: secret }, null, 2);
-            }
-        }
-
-        function parseFirebaseJsonText(rawText) {
-            let trimmed = (rawText || '').trim();
-            if (!trimmed) return { url: '', secret: '' };
-            trimmed = trimmed.replace(/^(?:const|let|var)\s+\w+\s*=\s*/i, '');
-            trimmed = trimmed.replace(/;\s*$/, '');
-            const obj = JSON.parse(trimmed);
-            if (!obj || typeof obj !== 'object') {
-                throw new Error('JSON phải là một đối tượng { ... }');
-            }
-            let url = String(
-                obj.databaseURL ||
-                obj.databaseUrl ||
-                obj.url ||
-                obj.realtimeDatabaseURL ||
-                ''
-            ).trim().replace(/\/+$/, '');
-
-            if (!url && obj.projectId) {
-                url = `https://${String(obj.projectId).trim()}-default-rtdb.firebaseio.com`;
-            }
-
-            const secret = String(
-                obj.databaseSecret ||
-                obj.secret ||
-                obj.auth ||
-                obj.token ||
-                ''
-            ).trim();
-
-            return { url, secret };
-        }
-
-        function parseJsonBoxToFormInputs(showErrorToast = true) {
-            const ta = document.getElementById('fb-config-json-input');
-            if (!ta) return { ok: true, url: '', secret: '' };
-            try {
-                const parsed = parseFirebaseJsonText(ta.value);
-                const uInp = document.getElementById('fb-db-url-input');
-                const sInp = document.getElementById('fb-db-secret-input');
-                if (uInp) uInp.value = parsed.url;
-                if (sInp) sInp.value = parsed.secret;
-                return { ok: true, ...parsed };
-            } catch (err) {
-                if (showErrorToast) showToast('⚠️ JSON cấu hình Firebase không hợp lệ.');
-                return { ok: false, url: '', secret: '' };
             }
         }
 
@@ -2117,30 +1980,6 @@
         }
 
         function saveFirebaseConfigAndSync() {
-            let urlVal = '';
-            let secretVal = '';
-
-            if (fbInputMode === 'json') {
-                const parsed = parseJsonBoxToFormInputs(true);
-                if (!parsed.ok) return;
-                urlVal = parsed.url;
-                secretVal = parsed.secret;
-            } else {
-                urlVal = (document.getElementById('fb-db-url-input')?.value || '').trim().replace(/\/+$/, '');
-                secretVal = (document.getElementById('fb-db-secret-input')?.value || '').trim();
-                syncFormToJsonBox();
-            }
-
-            if (!urlVal) {
-                localStorage.removeItem(FB_CONFIG_KEY);
-                startFirebasePolling();
-                showToast('Đã xóa cấu hình riêng, dùng lại DB mặc định của F30N.');
-                return;
-            }
-
-            try {
-                localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ url: urlVal, secret: secretVal }));
-            } catch (_) {}
             startFirebasePolling();
             pushStateToFirebase(true);
         }

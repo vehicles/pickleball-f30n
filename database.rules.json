@@ -27,7 +27,7 @@
           ".validate": "newData.hasChildren(['id', 'name'])",
           "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
           "phone":  { ".validate": false },
-          "avatar": { ".validate": "newData.isString() && newData.val().length <= 150000" },
+          "avatar": { ".validate": "newData.isString() && newData.val().length <= 150000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))" },
           "rating": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
           "$f":     { ".validate": "(newData.isString() && newData.val().length <= 300) || newData.isNumber() || newData.isBoolean()" }
         }
@@ -63,7 +63,7 @@
         ".validate": "newData.hasChildren(['id', 'name']) && newData.child('id').val() === $athId",
         "name":            { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
         "phone":           { ".validate": false },
-        "avatar":          { ".validate": "newData.isString() && newData.val().length <= 150000" },
+        "avatar":          { ".validate": "newData.isString() && newData.val().length <= 150000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))" },
         "rating":          { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
         "pendingApproval": { ".validate": "newData.val() === true" },
         "$f":              { ".validate": "(newData.isString() && newData.val().length <= 300) || newData.isNumber() || newData.isBoolean()" }
@@ -75,13 +75,13 @@
       ".read": true,
       ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
       "$athId": {
-        ".write": "newData.exists() && newData.child('updatedAt').val() === now && root.child('f30n_private').child('athlete_phones').child($athId).exists() && newData.parent().parent().child('f30n_edit_proofs').child($athId).child('phone').val() === root.child('f30n_private').child('athlete_phones').child($athId).val() && newData.parent().parent().child('f30n_edit_proofs').child($athId).child('updatedAt').val() === now",
+        ".write": "newData.exists() && newData.child('updatedAt').val() === now && root.child('f30n_private').child('athlete_phones').child($athId).exists() && root.child('f30n_private').child('athlete_phones').child($athId).val() !== 'LOCKED' && newData.parent().parent().child('f30n_edit_proofs').child($athId).child('phone').val() === root.child('f30n_private').child('athlete_phones').child($athId).val() && newData.parent().parent().child('f30n_edit_proofs').child($athId).child('updatedAt').val() === now",
         ".validate": "newData.hasChildren(['name', 'updatedAt'])",
         "name":      { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
         "club":      { ".validate": "newData.isString() && newData.val().length <= 120" },
         "gender":    { ".validate": "newData.val() === 'Nam' || newData.val() === 'Nữ'" },
         "rating":    { ".validate": "newData.isNumber() && newData.val() >= 1.5 && newData.val() <= 6" },
-        "avatar":    { ".validate": "newData.isString() && newData.val().length <= 150000" },
+        "avatar":    { ".validate": "newData.isString() && newData.val().length <= 150000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))" },
         "updatedAt": { ".validate": "newData.isNumber()" },
         "$other":    { ".validate": false }
       }
@@ -92,20 +92,32 @@
       ".read": "auth != null && root.child('f30n_admins').child(auth.uid).val() === true",
       ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
       "$athId": {
-        ".write": "newData.exists() && newData.child('updatedAt').val() === now && root.child('f30n_private').child('athlete_phones').child($athId).exists() && newData.child('phone').val() === root.child('f30n_private').child('athlete_phones').child($athId).val()",
+        ".write": "newData.exists() && newData.child('updatedAt').val() === now && root.child('f30n_private').child('athlete_phones').child($athId).exists() && root.child('f30n_private').child('athlete_phones').child($athId).val() !== 'LOCKED' && newData.child('phone').val() === root.child('f30n_private').child('athlete_phones').child($athId).val()",
         "phone":     { ".validate": "newData.isString() && newData.val().length <= 20" },
         "updatedAt": { ".validate": "newData.isNumber()" },
         "$other":    { ".validate": false }
       }
     },
 
-    // ===================== SĐT VĐV (chỉ BTC đọc; khách chỉ được ghi lần đầu) =====================
+    // ===================== ẢNH VĐV (tách khỏi f30n_cup để mỗi lần bấm điểm không gửi lại ảnh) =====================
+    // Khách chỉ được gắn ảnh cùng lúc tạo lượt đăng ký mới; mã VĐV đã có mục ở đây (kể cả chuỗi rỗng) thì khách không ghi được.
+    "f30n_avatars": {
+      ".read": true,
+      ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
+      "$athId": {
+        ".write": "!data.exists() && newData.exists() && root.child('f30n_cup').child('rosterLocked').val() !== true && newData.parent().parent().child('f30n_registrations').child($athId).exists() && !root.child('f30n_registrations').child($athId).exists()",
+        ".validate": "newData.isString() && newData.val().length <= 150000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))"
+      }
+    },
+
+    // ===================== SĐT VĐV (chỉ BTC đọc; khách chỉ được ghi lần đầu, cùng lúc tạo đăng ký) =====================
+    // 'LOCKED' = VĐV không có SĐT: khóa mục tự sửa hồ sơ, người lạ không "nhận" được hồ sơ này.
     "f30n_private": {
       ".read": "auth != null && root.child('f30n_admins').child(auth.uid).val() === true",
       ".write": "auth != null && root.child('f30n_admins').child(auth.uid).val() === true",
       "athlete_phones": {
         "$athId": {
-          ".write": "!data.exists() && newData.exists()",
+          ".write": "!data.exists() && newData.exists() && newData.val() !== 'LOCKED' && newData.parent().parent().parent().child('f30n_registrations').child($athId).exists() && !root.child('f30n_registrations').child($athId).exists()",
           ".validate": "newData.isString() && newData.val().length <= 20"
         }
       }

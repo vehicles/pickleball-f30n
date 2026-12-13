@@ -29,7 +29,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.91.0/dist/umd/lucide.min.js"></script>
 
     <!-- Tailwind CSS & Custom Config -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -582,25 +582,25 @@
                         <form id="athlete-register-form" onsubmit="handleAthleteRegistration(event)" class="space-y-4">
                             <div class="grid sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Họ và tên VĐV *</label>
+                                    <label for="reg-name" class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Họ và tên VĐV *</label>
                                     <input type="text" id="reg-name" required minlength="2" maxlength="80" placeholder="Nguyễn Văn A" class="w-full px-4 py-3 rounded-2xl border border-td-border focus:border-td-primary outline-none text-sm">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Đơn vị / Công ty *</label>
+                                    <label for="reg-club" class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Đơn vị / Công ty *</label>
                                     <input type="text" id="reg-club" required maxlength="80" list="club-suggestions" autocomplete="off" onfocus="refreshClubSuggestions()" placeholder="VD: FAST Hà Nội, Công ty ABC" class="w-full px-4 py-3 rounded-2xl border border-td-border focus:border-td-primary outline-none text-sm font-semibold text-td-dark bg-white">
                                 </div>
                             </div>
 
                             <div class="grid sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Giới tính *</label>
+                                    <label for="reg-gender" class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Giới tính *</label>
                                     <select id="reg-gender" required class="w-full px-4 py-3 rounded-2xl border border-td-border focus:border-td-primary outline-none text-sm bg-white">
                                         <option value="Nam">Nam</option>
                                         <option value="Nữ">Nữ</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label id="reg-phone-label" class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Số điện thoại (Zalo) *</label>
+                                    <label id="reg-phone-label" for="reg-phone" class="block text-xs font-bold text-td-textMain uppercase tracking-wider mb-1.5">Số điện thoại (Zalo) *</label>
                                     <input type="tel" id="reg-phone" required placeholder="0912345678" maxlength="15" class="w-full px-4 py-3 rounded-2xl border border-td-border focus:border-td-primary outline-none text-sm">
                                 </div>
                             </div>
@@ -630,6 +630,10 @@
                                 </div>
                             </div>
 
+                            <label for="reg-consent" class="flex items-start gap-3 p-3 rounded-2xl bg-teal-50/60 border border-teal-100 text-xs sm:text-sm text-slate-700 leading-relaxed cursor-pointer">
+                                <input type="checkbox" id="reg-consent" required class="mt-0.5 w-5 h-5 shrink-0 accent-teal-700">
+                                <span>Tôi đồng ý để Ban Tổ Chức dùng <strong>số điện thoại</strong> để liên hệ về giải (chỉ BTC xem được), và hiển thị công khai <strong>họ tên, đơn vị, ảnh chân dung</strong> trên trang giải, bảng thi đấu và màn hình/livestream tại sự kiện.</span>
+                            </label>
                             <div class="pt-3 flex flex-wrap items-center justify-between gap-3">
                                 <button type="button" onclick="switchPageView('home')" class="px-5 py-3 rounded-2xl text-sm font-semibold text-td-textMuted hover:bg-td-body">
                                     ← Về trang chủ
@@ -1709,6 +1713,14 @@
         let selfEditTargetId = '';
         let privateAthletePhones = {};
         let lastRemoteMain = null;
+        // Ảnh VĐV để ở nhánh riêng: tải 1 lần, không gửi lại theo mỗi lần bấm điểm
+        const AVATARS_PATH = 'f30n_avatars';
+        const PHONE_LOCKED = 'LOCKED';          // VĐV không có SĐT: khóa để người lạ không "nhận" hồ sơ
+        let avatarStore = {};                   // id -> ảnh (chuỗi rỗng = không có ảnh)
+        let avatarRevSeen = {};                 // id -> mốc 'av' đã tải
+        let avatarRemote = {};                  // id -> giá trị đang có trên f30n_avatars (null = chưa có mục)
+        let avatarFetching = false;
+        let privatePhonesLoaded = false;
 
         // Cấu hình Firebase gán cứng: luôn dùng DB của project F30N (bỏ phần khai báo URL / Secret trên giao diện).
         // Xóa cấu hình cũ từng lưu trong trình duyệt để không còn trỏ nhầm DB hoặc dùng Secret cũ.
@@ -1877,6 +1889,7 @@
             currentRole = role;
             if (role === 'BTC') await loadPrivatePhones();
             syncRoleUI();
+            startSideStreams();
             pullFromFirebaseNow(false, true);
         }
 
@@ -1887,6 +1900,7 @@
             }
             try {
                 privateAthletePhones = (await fbRest('GET', PRIVATE_PHONES_PATH)) || {};
+                privatePhonesLoaded = true;
             } catch (err) {
                 console.error('Load phones error:', err);
                 return;
@@ -1894,7 +1908,7 @@
             let changed = false;
             (appState.athletes || []).forEach(a => {
                 const ph = privateAthletePhones[a.id];
-                if (ph && a.phone !== ph) {
+                if (ph && ph !== PHONE_LOCKED && a.phone !== ph) {
                     a.phone = ph;
                     changed = true;
                 }
@@ -1908,11 +1922,91 @@
             try {
                 await fbRest('PATCH', '', {
                     [`${REG_NODE_PATH}/${athId}`]: null,
-                    [`${PRIVATE_PHONES_PATH}/${athId}`]: null
+                    [`${PRIVATE_PHONES_PATH}/${athId}`]: null,
+                    [`${AVATARS_PATH}/${athId}`]: null
                 });
+                delete avatarRemote[athId]; delete avatarStore[athId];
             } catch (err) {
                 console.error('Delete registration error:', err);
             }
+        }
+
+        // Dạng dữ liệu như Firebase lưu: bỏ null / mảng rỗng / object rỗng
+        function firebaseShape(v) {
+            if (v === null || v === undefined) return undefined;
+            if (Array.isArray(v)) {
+                const out = v.map(firebaseShape);
+                return out.some(x => x !== undefined) ? out.map(x => x === undefined ? null : x) : undefined;
+            }
+            if (typeof v === 'object') {
+                const out = {};
+                Object.keys(v).forEach(k => { const x = firebaseShape(v[k]); if (x !== undefined) out[k] = x; });
+                return Object.keys(out).length ? out : undefined;
+            }
+            if (typeof v === 'number' && !Number.isFinite(v)) return undefined;
+            return v;
+        }
+        // Chỉ gửi phần thay đổi so với bản trên Firebase (mỗi lần bấm điểm chỉ vài trăm byte)
+        function diffCupUpdates(prev, next, base) {
+            if (!prev || typeof prev !== 'object') return { [base]: next };
+            const updates = {};
+            const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+            new Set([...Object.keys(prev), ...Object.keys(next || {})]).forEach(k => {
+                const a = prev[k], b = next ? next[k] : undefined;
+                if (same(a, b)) return;
+                if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+                    b.forEach((item, i) => { if (!same(a[i], item)) updates[`${base}/${k}/${i}`] = item ?? null; });
+                } else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+                    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(j => {
+                        if (!same(a[j], b[j])) updates[`${base}/${k}/${j}`] = b[j] ?? null;
+                    });
+                } else {
+                    updates[`${base}/${k}`] = b ?? null;
+                }
+            });
+            if (!Object.keys(updates).length) updates[`${base}/updatedAt`] = next.updatedAt;
+            return updates;
+        }
+
+        // Gán ảnh từ bộ nhớ ảnh (hoặc ảnh cũ còn nằm trong dữ liệu giải) cho VĐV
+        function attachAvatar(a) {
+            if (!a || !a.id) return a;
+            const legacy = cleanAvatar(a.avatar);
+            if (legacy && avatarStore[a.id] === undefined) avatarStore[a.id] = legacy;
+            const av = avatarStore[a.id] || legacy;
+            if (av) a.avatar = av; else delete a.avatar;
+            return a;
+        }
+        // Tải ảnh còn thiếu / đã đổi (theo mốc 'av'); nhiều ảnh thiếu thì tải cả nhánh một lần
+        async function ensureAvatars(list) {
+            if (avatarFetching || !buildFirebaseUrl(AVATARS_PATH)) return;
+            const need = (list || []).filter(a => a && a.id && (
+                avatarRemote[a.id] === undefined || (a.av && avatarRevSeen[a.id] !== a.av)
+            ));
+            if (!need.length) return;
+            avatarFetching = true;
+            let changed = false;
+            const take = (a, raw) => {
+                if (raw === undefined) return;
+                avatarRemote[a.id] = raw === null ? null : String(raw);
+                avatarRevSeen[a.id] = a.av;
+                if (raw === null) return;              // chưa có mục: giữ ảnh cũ (nếu có) trong dữ liệu giải
+                const v = cleanAvatar(raw);
+                if (avatarStore[a.id] !== v) { avatarStore[a.id] = v; changed = true; }
+            };
+            try {
+                if (need.length > 6) {
+                    const all = (await fbRest('GET', AVATARS_PATH)) || {};
+                    need.forEach(a => take(a, all[a.id] === undefined ? null : all[a.id]));
+                } else {
+                    for (const a of need) take(a, await fbRest('GET', `${AVATARS_PATH}/${a.id}`).catch(() => undefined));
+                }
+            } catch (err) {
+                console.error('Load avatars error:', err);
+            } finally {
+                avatarFetching = false;
+            }
+            if (changed && lastRemoteMain) applyRemoteStateSnapshot(lastRemoteMain);
         }
 
         async function pushStateToFirebase(showNotice = false) {
@@ -1922,12 +2016,38 @@
             fbLastPushAt = Date.now();
             setFirebaseStatus('Đang đồng bộ lên Firebase...', 'sync');
             try {
-                const payload = {
+                const btc = isBtcMode();
+                const extra = {};
+                (appState.athletes || []).forEach(a => {
+                    if (!a || !a.id) return;
+                    const av = cleanAvatar(a.avatar);
+                    const remote = avatarRemote[a.id];
+                    if ((av && av !== remote) || (!av && remote)) {
+                        // Ảnh mới / đổi / xóa (hoặc ảnh cũ còn nằm trong dữ liệu giải): ghi vào nhánh ảnh, đánh mốc để máy khác tải lại
+                        extra[`${AVATARS_PATH}/${a.id}`] = av;
+                        avatarRemote[a.id] = av;
+                        avatarStore[a.id] = av;
+                        a.av = Date.now();
+                        avatarRevSeen[a.id] = a.av;
+                    } else if (!av && remote === null) {
+                        // Giữ chỗ: người lạ không gắn được ảnh vào mã VĐV này
+                        extra[`${AVATARS_PATH}/${a.id}`] = '';
+                        avatarRemote[a.id] = '';
+                    }
+                    if (btc && privatePhonesLoaded && !a.pendingApproval && !privateAthletePhones[a.id]) {
+                        extra[`${PRIVATE_PHONES_PATH}/${a.id}`] = PHONE_LOCKED;
+                        privateAthletePhones[a.id] = PHONE_LOCKED;
+                    }
+                });
+                const payload = firebaseShape({
                     ...appState,
-                    athletes: (appState.athletes || []).map(stripPhoneV3),
+                    athletes: (appState.athletes || []).map(a => {
+                        const { phone, avatar, ...rest } = a || {};
+                        return rest;
+                    }),
                     updatedAt: new Date().toISOString()
-                };
-                const updates = { [FB_NODE_PATH]: payload };
+                });
+                const updates = { ...diffCupUpdates(lastRemoteMain, payload, FB_NODE_PATH), ...extra };
                 // Đăng ký đã nằm trong danh sách chính thì dọn khỏi nhánh chờ
                 (appState.athletes || []).forEach(a => {
                     if (a && remoteRegistrations[a.id]) updates[`${REG_NODE_PATH}/${a.id}`] = null;
@@ -1936,6 +2056,7 @@
                 await fbRest('PATCH', '', updates);
                 (appState.athletes || []).forEach(a => { if (a) delete remoteAthleteEdits[a.id]; });
                 lastRemoteMain = payload;
+                saveLocalOnly();
                 setFirebaseStatus('● Realtime LIVE · Firebase', 'ok');
                 if (showNotice) showToast('☁️ Đã lưu & đồng bộ dữ liệu lên Firebase!');
                 return true;
@@ -1987,13 +2108,14 @@
                         order: athletes.length + 1
                     });
                 });
-            athletes.forEach(a => applySelfEditOverlay(a));
+            athletes.forEach(a => { attachAvatar(a); applySelfEditOverlay(a); });
             if (isBtcMode()) {
                 athletes.forEach(a => {
                     const ph = privateAthletePhones[a.id];
-                    if (ph) a.phone = ph;
+                    if (ph && ph !== PHONE_LOCKED) a.phone = ph;
                 });
             }
+            setTimeout(() => ensureAvatars(athletes), 0);
 
             const normalizedIncoming = {
                 rosterLocked: Boolean(remoteData.rosterLocked),
@@ -2002,7 +2124,7 @@
                 targetScore: Math.max(11, Math.min(150, Number(remoteData.targetScore) || 45)),
                 teams: remoteData.teams || {},
                 athletes,
-                matches: Array.isArray(remoteData.matches) ? remoteData.matches : (remoteData.matches ? Object.values(remoteData.matches) : []),
+                matches: (Array.isArray(remoteData.matches) ? remoteData.matches : (remoteData.matches ? Object.values(remoteData.matches) : [])).filter(Boolean),
                 fmt: remoteData.fmt && typeof remoteData.fmt === 'object' ? remoteData.fmt : null,
                 courts: Math.max(1, Math.min(20, Number(remoteData.courts) || 2)),
                 koSize: koSizeOf(remoteData.koSize),
@@ -2081,6 +2203,93 @@
             pushStateToFirebase(true);
         }
 
+        function setAtPath(obj, segs, value) {
+            if (!segs.length) return value;
+            let cur = obj;
+            for (let i = 0; i < segs.length - 1; i++) {
+                const k = segs[i];
+                if (!cur[k] || typeof cur[k] !== 'object') cur[k] = /^\d+$/.test(segs[i + 1]) ? [] : {};
+                cur = cur[k];
+            }
+            const last = segs[segs.length - 1];
+            if (value === null || value === undefined) {
+                if (Array.isArray(cur) && /^\d+$/.test(last)) cur[Number(last)] = null; else delete cur[last];
+            } else cur[last] = value;
+            return obj;
+        }
+        function mergeStreamPacket(base, type, path, data) {
+            const segs = String(path || '/').split('/').filter(Boolean);
+            let out = base ? JSON.parse(JSON.stringify(base)) : {};
+            if (type === 'patch' && data && typeof data === 'object') {
+                Object.keys(data).forEach(k => {
+                    const r = setAtPath(out, segs.concat(k.split('/').filter(Boolean)), data[k]);
+                    if (!segs.length && !k.split('/').filter(Boolean).length) out = r;
+                });
+            } else {
+                out = segs.length ? setAtPath(out, segs, data) : (data || {});
+            }
+            if (out && Array.isArray(out.athletes)) out.athletes = out.athletes.filter(Boolean);
+            return out;
+        }
+
+        // Đăng ký mới / VĐV tự sửa: BTC & Trọng tài nghe trực tiếp; khách xem tải lại mỗi 45 giây (đỡ tốn kết nối Firebase)
+        let fbGuestSideTimer = null;
+        function startSideStreams() {
+            if (!canScoreMatches() || typeof EventSource === 'undefined') return;
+            if (!fbRegEventSource) {
+                try {
+                    fbRegEventSource = new EventSource(buildFirebaseUrl(REG_NODE_PATH));
+                    const handleRegEvent = async (ev) => {
+                        if (!ev || !ev.data) return;
+                        try {
+                            const packet = JSON.parse(ev.data);
+                            if (!packet) return;
+                            if (packet.path === '/') {
+                                remoteRegistrations = (ev.type === 'patch')
+                                    ? { ...remoteRegistrations, ...(packet.data || {}) }
+                                    : (packet.data || {});
+                            } else {
+                                remoteRegistrations = (await fbRest('GET', REG_NODE_PATH)) || {};
+                            }
+                            Object.keys(remoteRegistrations).forEach(k => {
+                                if (remoteRegistrations[k] === null) delete remoteRegistrations[k];
+                            });
+                            if (isBtcMode()) await loadPrivatePhones();
+                            if (lastRemoteMain) applyRemoteStateSnapshot(lastRemoteMain);
+                        } catch (_) {}
+                    };
+                    fbRegEventSource.addEventListener('put', handleRegEvent);
+                    fbRegEventSource.addEventListener('patch', handleRegEvent);
+                } catch (_) {}
+            }
+            if (!fbEditsEventSource) {
+                try {
+                    fbEditsEventSource = new EventSource(buildFirebaseUrl(SELF_EDITS_PATH));
+                    const handleEditsEvent = async () => {
+                        try {
+                            remoteAthleteEdits = (await fbRest('GET', SELF_EDITS_PATH)) || {};
+                            if (lastRemoteMain) applyRemoteStateSnapshot(lastRemoteMain);
+                        } catch (_) {}
+                    };
+                    fbEditsEventSource.addEventListener('put', handleEditsEvent);
+                    fbEditsEventSource.addEventListener('patch', handleEditsEvent);
+                } catch (_) {}
+            }
+        }
+        async function refreshSideDataForGuest() {
+            if (canScoreMatches()) { startSideStreams(); return; }
+            if (document.hidden) return;
+            try {
+                const [regs, edits] = await Promise.all([
+                    fbRest('GET', REG_NODE_PATH).catch(() => remoteRegistrations),
+                    fbRest('GET', SELF_EDITS_PATH).catch(() => remoteAthleteEdits)
+                ]);
+                remoteRegistrations = regs || {};
+                remoteAthleteEdits = edits || {};
+                if (lastRemoteMain) applyRemoteStateSnapshot(lastRemoteMain);
+            } catch (_) {}
+        }
+
         function startFirebasePolling() {
             if (fbEventSource) {
                 fbEventSource.close();
@@ -2107,12 +2316,10 @@
                         if (!ev || !ev.data) return;
                         try {
                             const packet = JSON.parse(ev.data);
-                            if (packet && packet.path === '/' && packet.data) {
-                                applyRemoteStateSnapshot(packet.data);
-                                setFirebaseStatus('● Realtime LIVE · Firebase', 'ok');
-                            } else if (packet && packet.path && packet.path !== '/') {
-                                pullFromFirebaseNow(false, true, false);
-                            }
+                            if (!packet || typeof packet.path !== 'string') return;
+                            // Áp phần thay đổi vào bản đang có, không tải lại cả giải
+                            applyRemoteStateSnapshot(mergeStreamPacket(lastRemoteMain, ev.type, packet.path, packet.data));
+                            setFirebaseStatus('● Realtime LIVE · Firebase', 'ok');
                         } catch (_) {}
                     };
                     fbEventSource.addEventListener('put', handleStreamEvent);
@@ -2122,51 +2329,19 @@
                     };
                 } catch (_) {}
 
-                // Luồng riêng cho đăng ký mới của khách (nhánh chỉ-tạo-mới)
-                try {
-                    fbRegEventSource = new EventSource(buildFirebaseUrl(REG_NODE_PATH));
-                    const handleRegEvent = async (ev) => {
-                        if (!ev || !ev.data) return;
-                        try {
-                            const packet = JSON.parse(ev.data);
-                            if (!packet) return;
-                            if (packet.path === '/') {
-                                remoteRegistrations = (ev.type === 'patch')
-                                    ? { ...remoteRegistrations, ...(packet.data || {}) }
-                                    : (packet.data || {});
-                            } else {
-                                remoteRegistrations = (await fbRest('GET', REG_NODE_PATH)) || {};
-                            }
-                            Object.keys(remoteRegistrations).forEach(k => {
-                                if (remoteRegistrations[k] === null) delete remoteRegistrations[k];
-                            });
-                            if (isBtcMode()) await loadPrivatePhones();
-                            if (lastRemoteMain) applyRemoteStateSnapshot(lastRemoteMain);
-                        } catch (_) {}
-                    };
-                    fbRegEventSource.addEventListener('put', handleRegEvent);
-                    fbRegEventSource.addEventListener('patch', handleRegEvent);
-                } catch (_) {}
-
-                // Luồng bản sửa do VĐV tự cập nhật
-                try {
-                    if (fbEditsEventSource) fbEditsEventSource.close();
-                    fbEditsEventSource = new EventSource(buildFirebaseUrl(SELF_EDITS_PATH));
-                    const handleEditsEvent = async () => {
-                        try {
-                            remoteAthleteEdits = (await fbRest('GET', SELF_EDITS_PATH)) || {};
-                            if (lastRemoteMain) applyRemoteStateSnapshot(lastRemoteMain);
-                        } catch (_) {}
-                    };
-                    fbEditsEventSource.addEventListener('put', handleEditsEvent);
-                    fbEditsEventSource.addEventListener('patch', handleEditsEvent);
-                } catch (_) {}
             }
+            if (fbEditsEventSource) { fbEditsEventSource.close(); fbEditsEventSource = null; }
+            startSideStreams();
+            if (fbGuestSideTimer) clearInterval(fbGuestSideTimer);
+            fbGuestSideTimer = setInterval(refreshSideDataForGuest, 45000);
 
+            // Dự phòng khi luồng trực tiếp bị ngắt: tải lại mỗi 20 giây (không tải khi luồng đang chạy)
             fbPollTimer = setInterval(() => {
                 if (Date.now() - fbLastPushAt < 1200) return;
+                if (document.hidden) return;
+                if (fbEventSource && fbEventSource.readyState === 1) return;
                 pullFromFirebaseNow(false, true, false);
-            }, 3000);
+            }, 20000);
         }
 
         // Link nhóm Zalo của giải (để trống = ẩn nút Zalo). BTC dán link https://zalo.me/g/... vào đây.
@@ -2518,7 +2693,8 @@
             remoteRegistrations = {};
             privateAthletePhones = {};
             remoteAthleteEdits = {};
-            fbRest('PATCH', '', { [REG_NODE_PATH]: null, [PRIVATE_PHONES_PATH]: null, [SELF_EDITS_PATH]: null, [EDIT_PROOFS_PATH]: null })
+            avatarStore = {}; avatarRemote = {}; avatarRevSeen = {};
+            fbRest('PATCH', '', { [REG_NODE_PATH]: null, [PRIVATE_PHONES_PATH]: null, [SELF_EDITS_PATH]: null, [EDIT_PROOFS_PATH]: null, [AVATARS_PATH]: null })
                 .catch(err => console.error('Clear registrations error:', err));
             saveState();
             populateTeamSelects();
@@ -2861,6 +3037,7 @@
                 document.getElementById('role-auth-password').value = '';
                 closeRoleAuthModal();
                 syncRoleUI();
+                startSideStreams();
                 pullFromFirebaseNow(false, true);
                 showToast(role === 'BTC' ? '🛡️ Đã đăng nhập Chế độ BTC!' : '⚖️ Đã đăng nhập Chế độ Trọng tài!');
             } catch (err) {
@@ -3145,8 +3322,14 @@
         // ==================== AVATAR & THẺ VĐV ĐIỆN TỬ CAO CẤP (TÊN 1 DÒNG KHÔNG XUỐNG DÒNG) ====================
         const SAFE_IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
+        // Chỉ nhận ảnh base64 JPG/PNG/WEBP thật; mọi chuỗi khác (có thể chứa mã độc) bị bỏ
+        const SAFE_AVATAR_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+        function cleanAvatar(v) {
+            return (typeof v === 'string' && v.length <= 150000 && SAFE_AVATAR_RE.test(v)) ? v : '';
+        }
         function getAthleteAvatarSrc(ath) {
-            if (ath && ath.avatar && ath.avatar.startsWith('data:image/')) return ath.avatar;
+            const safe = cleanAvatar(ath && ath.avatar);
+            if (safe) return safe;
             const initials = encodeURIComponent((ath?.name || 'VĐV').trim().slice(0, 2).toUpperCase());
             return `https://ui-avatars.com/api/?name=${initials}&background=00686B&color=FDE047&size=256&bold=true`;
         }
@@ -3252,7 +3435,7 @@
                         <div class="flex items-center gap-4 sm:gap-5">
                             <div class="relative shrink-0">
                                 <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 bg-gradient-to-br from-[#FDE047] via-[#F5B316] to-[#FF6B35] shadow-[0_10px_25px_rgba(0,0,0,0.4)]">
-                                    <img src="${avatarSrc}" alt="${escapeHTML(ath.name)}" class="w-full h-full object-cover rounded-[13px] bg-white">
+                                    <img src="${escapeHTML(avatarSrc)}" alt="${escapeHTML(ath.name)}" class="w-full h-full object-cover rounded-[13px] bg-white">
                                 </div>
                                 <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[#001F21] border border-[#FDE047] text-[#FDE047] font-mono text-xs font-black shadow whitespace-nowrap">
                                     STT #${ath.order}
@@ -3337,8 +3520,12 @@
             const gender = document.getElementById('reg-gender').value;
             const rating = 3.00; // F30N giao lưu: không hỏi trình độ, giữ mặc định cho phần chia đội
             const phone = normalizePhoneV3(document.getElementById('reg-phone').value);
-            if (phone.replace(/\D/g, '').length < 9) {
+            if (!/^\+?\d{9,15}$/.test(phone)) {
                 showToast('⚠️ Số điện thoại chưa đúng.');
+                return;
+            }
+            if (!document.getElementById('reg-consent')?.checked) {
+                showToast('⚠️ Vui lòng tick đồng ý về việc sử dụng thông tin cá nhân.');
                 return;
             }
 
@@ -3362,7 +3549,8 @@
                 gender,
                 rating: Number(rating.toFixed(2)),
                 phone,
-                avatar: pendingAvatars.reg || ''
+                consent: true,
+                avatar: cleanAvatar(pendingAvatars.reg)
             };
             if (isOverRatingLimit(newAth.rating) && !(await uiConfirm({
                 title: 'Điểm trình vượt giới hạn',
@@ -3373,10 +3561,15 @@
             const submitBtn = event.submitter;
             if (submitBtn) submitBtn.disabled = true;
             try {
-                const updates = { [`${REG_NODE_PATH}/${newAth.id}`]: stripPhoneV3(newAth) };
+                // Ảnh để ở nhánh f30n_avatars (giữ dữ liệu đăng ký nhẹ cho người xem)
+                const { avatar: regAvatar, ...regRecord } = stripPhoneV3(newAth);
+                const updates = { [`${REG_NODE_PATH}/${newAth.id}`]: regRecord };
                 if (phone) updates[`${PRIVATE_PHONES_PATH}/${newAth.id}`] = phone;
+                updates[`${AVATARS_PATH}/${newAth.id}`] = regAvatar || '';
                 await fbRest('PATCH', '', updates);
-                remoteRegistrations[newAth.id] = stripPhoneV3(newAth);
+                avatarRemote[newAth.id] = regAvatar || '';
+                avatarStore[newAth.id] = regAvatar || '';
+                remoteRegistrations[newAth.id] = regRecord;
                 if (phone && isBtcMode()) privateAthletePhones[newAth.id] = phone;
             } catch (err) {
                 console.error('Registration error:', err);
@@ -3452,7 +3645,7 @@
             if (!e) return a;
             if (typeof e.name === 'string' && e.name.trim()) a.name = e.name.trim();
             if (typeof e.club === 'string' && e.club.trim()) a.club = e.club.trim();
-            if (typeof e.avatar === 'string') a.avatar = e.avatar;
+            if (typeof e.avatar === 'string') { const av = cleanAvatar(e.avatar); if (av) a.avatar = av; else delete a.avatar; }
             if (a.pendingApproval) {
                 if (e.gender === 'Nam' || e.gender === 'Nữ') a.gender = e.gender;
                 const r = Number(e.rating);
@@ -4183,11 +4376,12 @@
             }
             ath.gender = document.getElementById('edit-ath-gender').value;
             ath.rating = Number(rating.toFixed(2));
-            ath.phone = document.getElementById('edit-ath-phone').value.trim();
+            ath.phone = normalizePhoneV3(document.getElementById('edit-ath-phone').value);
             ath.avatar = pendingAvatars.edit || '';
             if ((ath.phone || '') !== (privateAthletePhones[ath.id] || '')) {
                 privateAthletePhones[ath.id] = ath.phone;
-                fbRest('PATCH', '', { [`${PRIVATE_PHONES_PATH}/${ath.id}`]: ath.phone || null })
+                if (!ath.phone) privateAthletePhones[ath.id] = PHONE_LOCKED;
+                fbRest('PATCH', '', { [`${PRIVATE_PHONES_PATH}/${ath.id}`]: ath.phone || PHONE_LOCKED })
                     .catch(err => console.error('Save phone error:', err));
             }
 

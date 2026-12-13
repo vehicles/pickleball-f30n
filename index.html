@@ -1628,7 +1628,7 @@
                         parsed.waveInterval = Math.max(1, Math.min(30, Number(parsed.waveInterval) || 5));
                         parsed.targetScore = Math.max(11, Math.min(150, Number(parsed.targetScore) || 45));
                         parsed.courts = Math.max(1, Math.min(20, Number(parsed.courts) || 2));
-                        parsed.koSize = Number(parsed.koSize) || 4;
+                        parsed.koSize = koSizeOf(parsed.koSize);
                         parsed.koThird = Boolean(parsed.koThird);
                         parsed.athletes.forEach((a, idx) => {
                             if (typeof a.rating !== 'number' || isNaN(a.rating)) {
@@ -1662,9 +1662,20 @@
         }
 
         // Chỉ BTC / Trọng tài (đã đăng nhập) mới đẩy trạng thái giải lên Firebase
+        // Lưu: gộp các lần lưu liên tục (bấm điểm nhanh), gửi lần lượt để Firebase nhận đúng thứ tự
+        let savePushTimer = null;
+        let savePushBusy = false;
         function saveState() {
             saveLocalOnly();
-            if (canScoreMatches()) pushStateToFirebase(false);
+            if (!canScoreMatches()) return;
+            holdLocalScores(appState.matches);
+            clearTimeout(savePushTimer);
+            savePushTimer = setTimeout(flushSavePush, 120);
+        }
+        async function flushSavePush() {
+            if (savePushBusy) { clearTimeout(savePushTimer); savePushTimer = setTimeout(flushSavePush, 120); return; }
+            savePushBusy = true;
+            try { await pushStateToFirebase(false); } finally { savePushBusy = false; holdLocalScores(appState.matches); }
         }
 
         // ==================== LƯU DỮ LIỆU FIREBASE REALTIME DATABASE ====================
@@ -1934,6 +1945,23 @@
             }
         }
 
+        // Giữ tỷ số vừa bấm trên máy này vài giây: dữ liệu Firebase về chậm (bản cũ hơn) không làm số nhảy lùi
+        const scoreHold = new Map();
+        function holdLocalScores(list) {
+            const until = Date.now() + 3500;
+            (list || []).forEach(m => { if (m && m.id) scoreHold.set(m.id, { scoreA: m.scoreA, scoreB: m.scoreB, isLive: m.isLive, done: m.done, until }); });
+        }
+        function applyScoreHolds(matches) {
+            const now = Date.now();
+            (matches || []).forEach(m => {
+                const h = m && scoreHold.get(m.id);
+                if (!h) return;
+                if (h.until < now) { scoreHold.delete(m.id); return; }
+                m.scoreA = h.scoreA; m.scoreB = h.scoreB; m.isLive = h.isLive;
+                if (h.done !== undefined) m.done = h.done; else delete m.done;
+            });
+        }
+
         function applyRemoteStateSnapshot(remoteData) {
             if (!remoteData || typeof remoteData !== 'object') remoteData = {};
             lastRemoteMain = remoteData;
@@ -1973,10 +2001,11 @@
                 matches: Array.isArray(remoteData.matches) ? remoteData.matches : (remoteData.matches ? Object.values(remoteData.matches) : []),
                 fmt: remoteData.fmt && typeof remoteData.fmt === 'object' ? remoteData.fmt : null,
                 courts: Math.max(1, Math.min(20, Number(remoteData.courts) || 2)),
-                koSize: Number(remoteData.koSize) || 4,
+                koSize: koSizeOf(remoteData.koSize),
                 koThird: Boolean(remoteData.koThird)
             };
 
+            applyScoreHolds(normalizedIncoming.matches);
             const currentSerialized = JSON.stringify({
                 rosterLocked: Boolean(appState.rosterLocked),
                 teamsArranged: Boolean(appState.teamsArranged),
@@ -1987,7 +2016,7 @@
                 matches: appState.matches,
                 fmt: appState.fmt || null,
                 courts: getCourtCount(),
-                koSize: Number(appState.koSize) || 4,
+                koSize: koSizeOf(appState.koSize),
                 koThird: Boolean(appState.koThird)
             });
             const incomingSerialized = JSON.stringify(normalizedIncoming);
@@ -4474,9 +4503,9 @@
 
             if (m.scoreA >= targetPts || m.scoreB >= targetPts) {
                 const winnerName = m.scoreA >= targetPts ? appState.teams[m.teamA].name : appState.teams[m.teamB].name;
-                showToast(`🏆 ${winnerName} chạm ${targetPts} điểm và giành chiến thắng!`);
+                /* không hiện thông báo khi bấm điểm */
             } else {
-                showToast(`Đã cập nhật tỷ số trận ${m.id}: ${m.scoreA} - ${m.scoreB}`);
+                /* không hiện thông báo khi bấm điểm */
             }
         }
 
@@ -4519,10 +4548,10 @@
 
             if (m.scoreA >= targetPts || m.scoreB >= targetPts) {
                 const winnerName = m.scoreA >= targetPts ? appState.teams[m.teamA].name : appState.teams[m.teamB].name;
-                showToast(`🏆 ${winnerName} chạm ${targetPts} điểm và giành chiến thắng!`);
+                /* không hiện thông báo khi bấm điểm */
             } else if (delta > 0 && newTotal > 0 && newTotal % waveStep === 0 && newTotal !== prevTotal) {
                 const wave = Math.floor(newTotal / waveStep);
-                showToast(`🔄 Tổng ${newTotal} điểm: ĐỔI CẶP VĐV CUỘN SÓNG (Lượt #${wave + 1})!`);
+                /* không hiện thông báo khi bấm điểm */
             }
         }
 
@@ -4595,6 +4624,7 @@
 
         function renderOperationsView() {
             if (typeof refAfterRender === 'function') setTimeout(refAfterRender, 0);
+            if (typeof refConsole !== 'undefined' && refConsole.open) return; // màn hình trọng tài tự cập nhật, trang sẽ vẽ lại khi thoát
             syncLiveIndicatorPills();
             if (window.TDF && TDF.isFormatMode()) { document.getElementById('wave-ko-board')?.classList.add('hidden'); TDF.renderOps(); if (typeof lucide !== 'undefined') lucide.createIcons(); return; }
             document.getElementById('mlp-standings-card')?.classList.remove('hidden');
@@ -4726,8 +4756,6 @@
                 if (finished) {
                     const winTeam = m.scoreA >= targetPts ? teamA.name : teamB.name;
                     statusBanner = `<div class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold text-center">🏆 KẾT THÚC TRẬN · ${escapeHTML(winTeam)} THẮNG CHẠM ${targetPts} ĐIỂM</div>`;
-                } else if (justSwitched) {
-                    statusBanner = `<div class="px-3.5 py-2.5 rounded-2xl bg-td-orange text-white text-xs font-extrabold text-center animate-pulse">🔄 ĐỔI CẶP VĐV CUỘN SÓNG NGAY BÂY GIỜ (Tổng ${totalScore} điểm)</div>`;
                 } else {
                     statusBanner = `<div class="px-3.5 py-2 rounded-2xl bg-td-primary/10 text-td-dark text-xs font-bold text-center">🌊 Sóng #${waveIndex + 1} · Còn <strong>${pointsToNextSwitch} điểm</strong> đổi cặp (Tổng: ${totalScore} · Chạm ${targetPts})</div>`;
                 }
@@ -4814,6 +4842,11 @@
 
         // ==================== NHÁNH VÒNG TRONG (MLP cuộn sóng) ====================
         // Trận vòng trong: stage 'ko', feedA/feedB = "S:<đội>" (hạt giống), "W:<mã trận>" (đội thắng), "L:<mã trận>" (đội thua).
+        // Số đội vào vòng trong: 0 = chỉ đánh vòng tròn tính điểm (không có vòng trong); chưa cài = 4 như trước
+        function koSizeOf(v) {
+            if (v === 0 || v === '0') return 0;
+            return Number(v) || 4;
+        }
         const PLAYOFF_NAMES = { 2: ['CK'], 4: ['BK', 'CK'], 8: ['TK', 'BK', 'CK'], 16: ['V16', 'TK', 'BK', 'CK'] };
         const PLAYOFF_LABEL = { V16: 'Vòng 1/8', TK: 'Tứ kết', BK: 'Bán kết', CK: 'Chung kết', H3: 'Tranh hạng 3' };
 
@@ -4883,6 +4916,7 @@
             const tCount = Object.keys(appState.teams || {}).length;
             if (!(window.TDF && TDF.koBoardHtml) || !rr.length || tCount < 2) { el.classList.add('hidden'); el.innerHTML = ''; return; }
             const ps = playoffSettings();
+            if (ps.size < 2 && !ko.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
             const t = getTargetScore();
             const rrDone = (m) => m.scoreA >= t || m.scoreB >= t;
             const slotOf = (m) => parseInt(String(m.id).replace(/\D/g, ''), 10) || 1;
@@ -4915,6 +4949,13 @@
         }
 
         function playoffChampion() {
+            // Chỉ vòng tròn: đánh xong mọi trận → đội đầu bảng xếp hạng vô địch
+            if (koSizeOf(appState.koSize) === 0 && !(appState.matches || []).some(m => m.stage === 'ko')) {
+                const t = getTargetScore();
+                const rr = appState.matches || [];
+                if (!rr.length || !rr.every(m => m.scoreA >= t || m.scoreB >= t)) return '';
+                return (computeStandings()[0] || {}).teamId || '';
+            }
             const final = (appState.matches || []).find(m => m.stage === 'ko' && m.koKey === 'CK');
             return final ? waveMatchWinner(final) : '';
         }
@@ -4933,10 +4974,14 @@
             const tCount = Object.keys(appState.teams || {}).length;
             const sizes = [2, 4, 8, 16].filter(n => n <= Math.max(2, tCount));
             if (sel && document.activeElement !== sel) {
-                const want = Number(appState.koSize) || 4;
-                const cur = sizes.includes(want) ? want : sizes[sizes.length - 1];
-                sel.innerHTML = sizes.map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n} đội (${PLAYOFF_LABEL[PLAYOFF_NAMES[n][0]]})</option>`).join('');
+                const want = koSizeOf(appState.koSize);
+                const cur = want === 0 ? 0 : (sizes.includes(want) ? want : sizes[sizes.length - 1]);
+                sel.innerHTML = `<option value="0" ${cur === 0 ? 'selected' : ''}>Không có · Chỉ vòng tròn tính điểm</option>`
+                    + sizes.map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n} đội (${PLAYOFF_LABEL[PLAYOFF_NAMES[n][0]]})</option>`).join('');
             }
+            const rrOnly = koSizeOf(appState.koSize) === 0;
+            document.getElementById('btc-playoff-third-check')?.closest('div')?.classList.toggle('hidden', rrOnly);
+            row.querySelector('button[onclick="buildWavePlayoff()"]')?.closest('div')?.classList.toggle('hidden', rrOnly);
             const third = document.getElementById('btc-playoff-third-check');
             if (third && document.activeElement !== third) third.checked = Boolean(appState.koThird);
             const hint = document.getElementById('btc-playoff-hint');
@@ -4945,7 +4990,9 @@
                 const rr = appState.matches.filter(m => m.stage !== 'ko');
                 const t = getTargetScore();
                 const left = rr.filter(m => m.scoreA < t && m.scoreB < t).length;
-                hint.innerHTML = ko.length
+                hint.innerHTML = koSizeOf(appState.koSize) === 0
+                    ? '📊 Chỉ vòng tròn tính điểm: không có vòng trong, đánh xong mọi trận thì đội đứng đầu bảng xếp hạng vô địch.'
+                    : ko.length
                     ? `Đã có nhánh vòng trong (${ko.length} trận). Bấm lại để tạo lại theo bảng xếp hạng hiện tại.`
                     : (rr.length ? (left ? `Vòng tròn còn <strong>${left} trận</strong> chưa xong. Đánh xong rồi tạo nhánh vòng trong.` : 'Vòng tròn đã xong. Chọn số đội rồi bấm <strong>Tạo nhánh vòng trong</strong>.')
                         : 'Đánh xong vòng tròn, BTC chọn số đội đứng đầu bảng xếp hạng vào vòng trong rồi bấm tạo nhánh. Đội thắng tự đi tiếp vào trận sau.');
@@ -4957,14 +5004,15 @@
             const rr = appState.matches.filter(m => m.stage !== 'ko');
             const t = getTargetScore();
             const tCount = Object.keys(appState.teams || {}).length;
-            return rr.length > 0 && tCount >= 2 && rr.every(m => m.scoreA >= t || m.scoreB >= t)
+            return koSizeOf(appState.koSize) > 0 && rr.length > 0 && tCount >= 2 && rr.every(m => m.scoreA >= t || m.scoreB >= t)
                 && !appState.matches.some(m => m.stage === 'ko');
         }
 
         // BTC chọn trước số đội / tranh hạng 3 để Trọng tài bấm tạo nhánh trên trang điều hành
         function savePlayoffChoice() {
             if (!isBtcMode()) return;
-            appState.koSize = parseInt(document.getElementById('btc-playoff-size-select')?.value || '4', 10) || 4;
+            const v = parseInt(document.getElementById('btc-playoff-size-select')?.value || '4', 10);
+            appState.koSize = Number.isNaN(v) ? 4 : v;
             appState.koThird = Boolean(document.getElementById('btc-playoff-third-check')?.checked);
             saveState();
             renderOperationsView();
@@ -4973,7 +5021,8 @@
         function playoffSettings() {
             const tCount = Object.keys(appState.teams || {}).length;
             const sizes = [2, 4, 8, 16].filter(n => n <= Math.max(2, tCount));
-            const want = Number(appState.koSize) || 4;
+            const want = koSizeOf(appState.koSize);
+            if (want === 0) return { size: 0, third: false };
             return { size: sizes.includes(want) ? want : sizes[sizes.length - 1], third: Boolean(appState.koThird) };
         }
 
@@ -4989,6 +5038,7 @@
             const size = (btc && !fromOps) ? parseInt(document.getElementById('btc-playoff-size-select')?.value || String(saved.size), 10) : saved.size;
             const third = (btc && !fromOps) ? Boolean(document.getElementById('btc-playoff-third-check')?.checked) : saved.third;
             const tCount = Object.keys(appState.teams || {}).length;
+            if (!size) { showToast('Giải đang chọn "Chỉ vòng tròn tính điểm": không có vòng trong.'); return; }
             if (!PLAYOFF_NAMES[size] || size > tCount) { showToast('⚠️ Số đội vào vòng trong lớn hơn số đội của giải.'); return; }
             const t = getTargetScore();
             const left = rr.filter(m => m.scoreA < t && m.scoreB < t).length;
@@ -5216,7 +5266,7 @@
         });
     </script>
     <!-- Đổi số v= mỗi lần sửa formats.js để trình duyệt / Zalo tải bản mới -->
-    <script src="formats.js?v=20261213-2"></script>
-    <script src="referee.js?v=20261213-1"></script>
+    <script src="formats.js?v=20261213-3"></script>
+    <script src="referee.js?v=20261213-2"></script>
 </body>
 </html>

@@ -346,14 +346,15 @@
                                 </div>
                                 <p id="spec-time-main" class="font-display font-bold text-white text-sm sm:text-base">Thứ Hai · 28/12/2026</p>
                                 <p id="spec-time-sub" class="text-xs text-white/85">07:00 – 14:30 · Hạn ĐK 24/12</p>
+                                <p class="text-xs text-[#FDE047] font-semibold mt-0.5">📍 Sân Vạn Phúc City</p>
                             </div>
                             <div class="p-3 sm:p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
                                 <div class="flex items-center gap-2 text-[#FDE047] text-xs font-bold uppercase tracking-wider mb-1">
                                     <i data-lucide="users" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Đội hình</span>
                                 </div>
-                                <p id="spec-teams-summary" class="font-display font-bold text-white text-sm sm:text-base">Chờ BTC xếp đội</p>
-                                <p id="spec-reg-count-sub" class="text-xs text-white/85">0 VĐV đã đăng ký</p>
+                                <p id="spec-teams-summary" class="font-display font-bold text-white text-sm sm:text-base">4 Đội · 6 VĐV/đội</p>
+                                <p id="spec-reg-count-sub" class="text-xs text-white/85">4 Nam + 2 Nữ / đội · 0 VĐV</p>
                             </div>
                             <div class="p-3 sm:p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm">
                                 <div class="flex items-center gap-2 text-[#FDE047] text-xs font-bold uppercase tracking-wider mb-1">
@@ -431,7 +432,7 @@
                                     <p class="text-teal-50">• <strong class="text-white">Thời gian:</strong> <span id="invite-time-text">Thứ Hai, ngày 28/12/2026. Buổi sáng 07:00 – 12:00 khai mạc & thi đấu; buổi trưa 12:00 – 14:30 Gala, trao Cúp & giao lưu.</span></p>
                                     <div id="invite-place-text" class="text-teal-50 space-y-1"><p>• <strong class="text-white">Địa điểm:</strong></p>
                                         <p class="pl-3">– Sân thi đấu: <strong class="text-white">Vạn Phúc City Pickleball</strong> (Thủ Đức, TP.HCM). <a href="https://www.google.com/maps/search/?api=1&amp;query=V%E1%BA%A1n+Ph%C3%BAc+City+Pickleball" target="_blank" rel="noopener noreferrer" class="underline text-[#FDE047] whitespace-nowrap">📍 Chỉ đường</a></p>
-                                        <p class="pl-3">– Gala trưa: Nhà hàng ven sông, Thủ Đức (BTC thông báo cụ thể sau). <a href="https://www.google.com/maps/search/?api=1&amp;query=nh%C3%A0+h%C3%A0ng+ven+s%C3%B4ng+Th%E1%BB%A7+%C4%90%E1%BB%A9c" target="_blank" rel="noopener noreferrer" class="underline text-[#FDE047] whitespace-nowrap">📍 Chỉ đường</a></p></div>
+                                        <p class="pl-3">– Gala trưa: Nhà hàng ven sông, Thủ Đức. <a href="https://maps.app.goo.gl/bkKugX2XmQczDw338" target="_blank" rel="noopener noreferrer" class="underline text-[#FDE047] whitespace-nowrap">📍 Chỉ đường</a></p></div>
                                     <p class="text-teal-50">• <strong class="text-white">Hạn đăng ký:</strong> hết ngày 24/12/2026.</p>
                                     <div class="text-teal-50 space-y-1"><p>• <strong class="text-white">Liên hệ BTC:</strong></p>
                                         <p class="pl-3">– Nguyễn Đức Huy: <a href="tel:0907553313" class="underline text-[#FDE047] whitespace-nowrap">0907 553 313</a></p>
@@ -440,6 +441,7 @@
                                 <div class="space-y-1.5">
                                     <div class="font-extrabold text-[#FDE047] uppercase tracking-wider text-xs">🏆 Đối tượng & Thể thức</div>
                                     <p class="text-teal-50">• <strong class="text-white">Đối tượng:</strong> Cán bộ nhân viên FAST, Quý Đối tác & Quý Khách hàng.</p>
+                                    <p class="text-teal-50">• <strong class="text-white">Đội hình:</strong> 4 đội, mỗi đội 6 VĐV (4 Nam + 2 Nữ), BTC chia đội cân bằng.</p>
                                     <p id="invite-format-summary" class="text-teal-50">• <strong class="text-white">Thể thức:</strong> Thi đấu vòng tròn 1 lượt · MLP Cuộn sóng 5 điểm chạm 45 điểm.</p>
                                 </div>
                             </div>
@@ -862,8 +864,8 @@
                                 <select id="btc-team-size-select" class="w-full px-3.5 py-2.5 rounded-2xl border border-td-border bg-white text-sm font-bold text-td-dark outline-none focus:border-td-primary">
                                     <option value="0">Không giới hạn</option>
                                     <option value="4">4 người</option>
-                                    <option value="5" selected>5 người</option>
-                                    <option value="6">6 người</option>
+                                    <option value="5">5 người</option>
+                                    <option value="6" selected>6 người</option>
                                     <option value="7">7 người</option>
                                     <option value="8">8 người</option>
                                 </select>
@@ -2860,12 +2862,12 @@
 
             const specTeams = document.getElementById('spec-teams-summary');
             if (specTeams) {
-                specTeams.textContent = appState.teamsArranged ? `${tCount} Đội thi đấu` : 'Chờ BTC duyệt & xếp đội';
+                specTeams.textContent = appState.teamsArranged ? `${tCount} Đội thi đấu` : '4 Đội · 6 VĐV/đội';
             }
 
             const specRegSub = document.getElementById('spec-reg-count-sub');
             if (specRegSub) {
-                specRegSub.textContent = (pendingAth ? `${approvedAth} VĐV · ${pendingAth} chờ duyệt` : `${approvedAth} VĐV`);
+                specRegSub.textContent = '4 Nam + 2 Nữ / đội · ' + (pendingAth ? `${approvedAth} VĐV · ${pendingAth} chờ duyệt` : `${approvedAth} VĐV`);
             }
 
             const specWave = document.getElementById('spec-wave-summary');
@@ -3332,7 +3334,8 @@
                 'Kính gửi: Ban Lãnh Đạo cùng Quý Đối tác, Quý Khách hàng và Toàn thể Vận động viên,',
                 'Hướng tới cột mốc kỷ niệm 30 năm thành lập Công ty Cổ phần Phần mềm Quản lý Doanh nghiệp FAST (1997 – 2027) với thông điệp “Am hiểu nghiệp vụ, Tận tâm đồng hành”, Ban Tổ Chức trân trọng kính mời Quý Đơn vị tham dự Giải F30N · PICKLEBALL CUP.',
                 `- Thời gian: ${document.getElementById('invite-time-text')?.textContent.trim() || 'BTC sẽ thông báo.'}`,
-                '- Địa điểm:\n  + Sân thi đấu: Vạn Phúc City Pickleball (Thủ Đức, TP.HCM)\n  + Gala trưa: Nhà hàng ven sông, Thủ Đức (BTC thông báo cụ thể sau)',
+                '- Địa điểm:\n  + Sân thi đấu: Vạn Phúc City Pickleball (Thủ Đức, TP.HCM)\n  + Gala trưa: Nhà hàng ven sông, Thủ Đức – chỉ đường: https://maps.app.goo.gl/bkKugX2XmQczDw338',
+                '- Đội hình: 4 đội, mỗi đội 6 VĐV (4 Nam + 2 Nữ).',
                 `- Thể thức thi đấu: Đồng đội MLP Cuộn sóng ${waveStep} điểm chạm ${targetPts} điểm.`,
                 '- Hạn đăng ký: hết ngày 24/12/2026.',
                 `- Link đăng ký trực tiếp: ${regLink}`,

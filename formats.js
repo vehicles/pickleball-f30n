@@ -782,10 +782,11 @@
     function afterChange(changedMatches, structural) {
         // F30N: saveState() đẩy toàn bộ trạng thái giải (gồm lịch, tỷ số và cấu hình thể thức) lên Firebase
         saveState();
-        if (typeof populateTeamSelects === 'function') populateTeamSelects();
+        // Chỉ đổi tỷ số: không vẽ lại các phần khác của trang
+        if (structural && typeof populateTeamSelects === 'function') populateTeamSelects();
         if (typeof syncDynamicSummaries === 'function') syncDynamicSummaries();
-        if (typeof syncRoleUI === 'function') syncRoleUI();
-        if (typeof renderTeamsView === 'function') renderTeamsView();
+        if (structural && typeof syncRoleUI === 'function') syncRoleUI();
+        if (structural && typeof renderTeamsView === 'function') renderTeamsView();
         renderOperationsView();
     }
 
@@ -809,7 +810,6 @@
             m.done = true;
             m.isLive = false;
             if (m.feedA || m.feedB || isBracketFormat()) resolveBracket(appState.matches);
-            showToast(`🏆 Kết thúc trận ${m.id}: ${m.scoreA} - ${m.scoreB}`);
         } else {
             m.isLive = num(m.scoreA) + num(m.scoreB) > 0;
         }
@@ -877,7 +877,6 @@
         const f = side === 'A' ? fa : fb;
         m[f] = Math.max(0, num(m[f]) + delta);
         recomputeTie(m, cfg);
-        if (m.done) showToast(`🏆 ${entryName(winnerOf(m))} thắng ${Math.max(m.scoreA, m.scoreB)}-${Math.min(m.scoreA, m.scoreB)}!`);
         afterChange([m], false);
     }
 

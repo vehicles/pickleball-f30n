@@ -888,6 +888,9 @@
                 <!-- Bảng xếp hạng / nhánh đấu của các thể thức khác (formats.js) -->
                 <div id="format-standings" class="hidden space-y-4"></div>
 
+                <!-- MLP cuộn sóng: khung Nhánh đấu vòng trong (formats.js · koBoardHtml) -->
+                <div id="wave-ko-board" class="hidden"></div>
+
                 <!-- Bảng Xếp Hạng -->
                 <div id="mlp-standings-card" class="bg-td-card rounded-3xl border border-td-border shadow-sm overflow-hidden">
                     <div class="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#004A4D] to-[#00686B] text-white flex flex-wrap items-center justify-between gap-2">
@@ -4415,6 +4418,7 @@
             if (n === 1) {
                 return {
                     label: `#${members[0].order}`,
+                    players: [members[0]],
                     pairText: members[0].name,
                     pairRating: formatRating(members[0].rating)
                 };
@@ -4426,6 +4430,7 @@
             const pairRating = ((parseFloat(p1.rating) || 0) + (parseFloat(p2.rating) || 0)).toFixed(2);
             return {
                 label: `#${p1.order} & #${p2.order}`,
+                players: [p1, p2],
                 pairText: `${p1.name} + ${p2.name}`,
                 pairRating
             };
@@ -4588,7 +4593,7 @@
 
         function renderOperationsView() {
             syncLiveIndicatorPills();
-            if (window.TDF && TDF.isFormatMode()) { TDF.renderOps(); if (typeof lucide !== 'undefined') lucide.createIcons(); return; }
+            if (window.TDF && TDF.isFormatMode()) { document.getElementById('wave-ko-board')?.classList.add('hidden'); TDF.renderOps(); if (typeof lucide !== 'undefined') lucide.createIcons(); return; }
             document.getElementById('mlp-standings-card')?.classList.remove('hidden');
             document.getElementById('format-standings')?.classList.add('hidden');
             const editable = canScoreMatches();
@@ -4652,15 +4657,16 @@
             }
 
             resolveWavePlayoff();
+            renderWaveKoBoard();
             const firstKoId = (appState.matches.find(x => x.stage === 'ko') || {}).id;
             const hasKo = Boolean(firstKoId);
             const champ = playoffChampion();
             const header = (title, sub) => `<div class="lg:col-span-2 flex flex-wrap items-end justify-between gap-2 pt-2">
                 <h4 class="font-display font-extrabold text-base sm:text-lg text-td-dark">${title}</h4>${sub ? `<span class="text-xs text-td-textMuted">${sub}</span>` : ''}</div>`;
-            const champHtml = champ ? `<div class="lg:col-span-2 px-4 py-3 rounded-3xl bg-gradient-to-r from-[#B45309] to-[#F59E0B] text-white text-center font-display font-black text-base sm:text-lg shadow-md">🏆 VÔ ĐỊCH: ${escapeHTML(appState.teams[champ]?.name || champ)}</div>` : '';
+            const champHtml = (champ && !waveKoBoardShown) ? `<div class="lg:col-span-2 px-4 py-3 rounded-3xl bg-gradient-to-r from-[#B45309] to-[#F59E0B] text-white text-center font-display font-black text-base sm:text-lg shadow-md">🏆 VÔ ĐỊCH: ${escapeHTML(appState.teams[champ]?.name || champ)}</div>` : '';
 
             let ctaHtml = '';
-            if (canScoreMatches() && canRefereeBuildPlayoff()) {
+            if (canScoreMatches() && canRefereeBuildPlayoff() && !waveKoBoardShown) {
                 const ps = playoffSettings();
                 ctaHtml = `<div class="lg:col-span-2 p-4 rounded-3xl bg-violet-50 border-2 border-violet-300 flex flex-wrap items-center justify-between gap-3">
                     <span class="text-sm font-bold text-violet-900">✅ Vòng tròn đã đánh xong. Tạo nhánh vòng trong cho <strong>${ps.size} đội</strong> đứng đầu${ps.third && ps.size >= 4 ? ' (có tranh hạng 3)' : ''}.</span>
@@ -4671,7 +4677,7 @@
                 const koHead = m.id === firstKoId ? header('🏆 Vòng trong', 'Đội thắng đi tiếp') : '';
                 if (m.stage === 'ko' && (!m.teamA || !m.teamB)) {
                     const nameOrWait = (id, feed) => id ? (appState.teams[id]?.name || id) : describePlayoffFeed(feed);
-                    return koHead + `<div class="bg-td-card rounded-3xl p-4 sm:p-6 border border-dashed border-violet-300 shadow-sm space-y-3">
+                    return koHead + `<div id="match-card-${escapeHTML(m.id)}" class="bg-td-card rounded-3xl p-4 sm:p-6 border border-dashed border-violet-300 shadow-sm space-y-3">
                         <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                             <span class="px-3 py-1 rounded-xl bg-violet-700 text-white font-mono text-xs font-extrabold truncate">${escapeHTML(m.id)} · ${escapeHTML(m.round)}</span>
                             <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-xs shrink-0">CHỜ ĐỘI</span>
@@ -4750,7 +4756,7 @@
                 ` : ``;
 
                 return `
-                    <div class="bg-td-card rounded-3xl p-4 sm:p-6 border ${cardBorderCls} shadow-sm space-y-3.5 sm:space-y-4 transition-all">
+                    <div id="match-card-${escapeHTML(m.id)}" class="bg-td-card rounded-3xl p-4 sm:p-6 border ${cardBorderCls} shadow-sm space-y-3.5 sm:space-y-4 transition-all scroll-mt-28">
                         <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                             <span class="px-3 py-1 rounded-xl bg-td-dark text-white font-mono text-xs sm:text-xs font-extrabold truncate">${escapeHTML(m.id)} · ${escapeHTML(m.round)}</span>
                             ${matchStateBadge}
@@ -4773,7 +4779,7 @@
                                 ${controlsA}
                                 <div class="pt-2 border-t border-slate-200/80 text-xs sm:text-xs text-left sm:text-center space-y-0.5">
                                     <div><span class="font-extrabold text-td-orange">Cặp sân (${pairA.label}):</span></div>
-                                    <div class="text-slate-600 font-medium">${escapeHTML(pairA.pairText)}</div>
+                                    ${(window.TDF && TDF.courtPlayersHtml && pairA.players) ? TDF.courtPlayersHtml(pairA.players) : `<div class="text-slate-600 font-medium">${escapeHTML(pairA.pairText)}</div>`}
                                 </div>
                             </div>
 
@@ -4794,7 +4800,7 @@
                                 ${controlsB}
                                 <div class="pt-2 border-t border-slate-200/80 text-xs sm:text-xs text-left sm:text-center space-y-0.5">
                                     <div><span class="font-extrabold text-td-primary">Cặp sân (${pairB.label}):</span></div>
-                                    <div class="text-slate-600 font-medium">${escapeHTML(pairB.pairText)}</div>
+                                    ${(window.TDF && TDF.courtPlayersHtml && pairB.players) ? TDF.courtPlayersHtml(pairB.players) : `<div class="text-slate-600 font-medium">${escapeHTML(pairB.pairText)}</div>`}
                                 </div>
                             </div>
                         </div>
@@ -4861,6 +4867,48 @@
                 if ((m.teamB || '') !== b) { m.teamB = b; changed = true; }
             });
             return changed;
+        }
+
+        // Khung Nhánh đấu vòng trong (dùng chung giao diện với các thể thức khác, xem formats.js)
+        let waveKoBoardShown = false;
+        function renderWaveKoBoard() {
+            const el = document.getElementById('wave-ko-board');
+            waveKoBoardShown = false;
+            if (!el) return;
+            const rr = (appState.matches || []).filter(m => m.stage !== 'ko');
+            const ko = (appState.matches || []).filter(m => m.stage === 'ko');
+            const tCount = Object.keys(appState.teams || {}).length;
+            if (!(window.TDF && TDF.koBoardHtml) || !rr.length || tCount < 2) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+            const ps = playoffSettings();
+            const t = getTargetScore();
+            const rrDone = (m) => m.scoreA >= t || m.scoreB >= t;
+            const slotOf = (m) => parseInt(String(m.id).replace(/\D/g, ''), 10) || 1;
+            const list = ko.filter(m => m.koKey !== 'H3').map(m => ({ ...m, rnd: Number(m.koRound) || 1, slot: slotOf(m), round: PLAYOFF_LABEL[m.koKey] || m.round }));
+            const html = TDF.koBoardHtml({
+                list,
+                third: ko.find(m => m.koKey === 'H3') || null,
+                isDone: (m) => Boolean(waveMatchWinner(m)),
+                winOf: waveMatchWinner,
+                teamMode: true,
+                name: (id) => (appState.teams[id] || {}).name || id,
+                mainLabel: 'Vòng tròn',
+                mainTotal: rr.length,
+                mainDone: rr.filter(rrDone).length,
+                playoff: ps.size,
+                projected: ko.length ? [] : computeStandings().map(r => r.teamId),
+                seeded: true,
+                cta: canScoreMatches() && canRefereeBuildPlayoff() ? '<button type="button" onclick="buildWavePlayoff(true)" class="tdk-btn">⚡ Tạo nhánh vòng trong</button>' : '',
+                champion: playoffChampion() || null
+            });
+            // Nhánh đã bắt đầu: đưa khung lên trên bảng xếp hạng vòng tròn
+            const card = document.getElementById('mlp-standings-card');
+            if (card && card.parentNode) {
+                if (ko.length && el.nextElementSibling !== card) card.parentNode.insertBefore(el, card);
+                if (!ko.length && card.nextElementSibling !== el) card.parentNode.insertBefore(el, card.nextSibling);
+            }
+            TDF.keepKoScroll(el, () => { el.innerHTML = html; });
+            el.classList.remove('hidden');
+            waveKoBoardShown = true;
         }
 
         function playoffChampion() {
@@ -5164,6 +5212,7 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         });
     </script>
-    <script src="formats.js"></script>
+    <!-- Đổi số v= mỗi lần sửa formats.js để trình duyệt / Zalo tải bản mới -->
+    <script src="formats.js?v=20261213-1"></script>
 </body>
 </html>

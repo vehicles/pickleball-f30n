@@ -407,12 +407,6 @@
                                     <div class="text-xs text-teal-100/90">Ban Tổ Chức F30N · 1997 – 2027</div>
                                 </div>
                             </div>
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" onclick="copyInvitationLetter()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs transition">
-                                    <i data-lucide="copy" class="w-4 h-4 text-[#FDE047]"></i>
-                                    <span>Sao chép thư mời</span>
-                                </button>
-                            </div>
                         </div>
 
                         <div id="invitation-letter-content" class="relative z-10 space-y-4 text-sm sm:text-base text-white/95 leading-relaxed">
@@ -924,7 +918,6 @@
                                 <tr class="bg-slate-50 text-slate-500 text-xs sm:text-xs font-bold uppercase tracking-wider border-b border-td-border">
                                     <th class="py-3.5 pl-4 pr-2 sm:pl-6">Hạng</th>
                                     <th class="py-3.5 px-2 sm:px-4">Đội</th>
-                                    <th class="py-3.5 px-2 sm:px-4 text-center whitespace-nowrap">Số VĐV</th>
                                     <th class="py-3.5 px-2 sm:px-4 text-center whitespace-nowrap">Số trận</th>
                                     <th class="py-3.5 px-2 sm:px-4 text-center whitespace-nowrap">Hiệu số</th>
                                     <th class="py-3.5 pl-2 pr-4 sm:pr-6 text-right whitespace-nowrap">Điểm</th>
@@ -3412,7 +3405,6 @@
                 ? appState.teams[ath.teamId]
                 : { name: ath.pendingApproval ? 'Chờ BTC duyệt & xếp đội' : 'Chờ BTC phân đội' };
             const avatarSrc = getAthleteAvatarSrc(ath);
-            const orderStr = (ath.teamId && ath.order) ? `#${ath.order}` : '—';
             const clubName = ath.club || 'FAST 30 năm';
             const isApproved = !ath.pendingApproval;
             const statusBadge = isApproved
@@ -3462,9 +3454,6 @@
                                 <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 bg-gradient-to-br from-[#FDE047] via-[#F5B316] to-[#FF6B35] shadow-[0_10px_25px_rgba(0,0,0,0.4)]">
                                     <img src="${escapeHTML(avatarSrc)}" alt="${escapeHTML(ath.name)}" class="w-full h-full object-cover rounded-[13px] bg-white">
                                 </div>
-                                <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[#001F21] border border-[#FDE047] text-[#FDE047] font-mono text-xs font-black shadow whitespace-nowrap">
-                                    STT #${ath.order}
-                                </span>
                             </div>
 
                             <div class="min-w-0 flex-1 space-y-1.5">
@@ -3484,13 +3473,9 @@
                             </div>
                         </div>
 
-                        <!-- Khối thông số 3 cột nổi bật: STT xoay vòng · Đội thi đấu · Trạng thái -->
-                        <div class="grid grid-cols-12 gap-2.5 pt-1">
-                            <div class="col-span-4 p-3 rounded-2xl bg-gradient-to-br from-[#FDE047]/25 to-amber-500/10 border border-[#FDE047]/45 text-center flex flex-col justify-center">
-                                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-200/95 whitespace-nowrap">STT xoay vòng</span>
-                                <span class="font-mono font-black text-xl sm:text-2xl text-[#FDE047] leading-tight mt-0.5 whitespace-nowrap">${orderStr}</span>
-                            </div>
-                            <div class="col-span-8 p-3 rounded-2xl bg-[#001F21]/60 border border-white/15 flex flex-col justify-between space-y-1.5">
+                        <!-- Khối thông tin: Đội thi đấu · Trạng thái hồ sơ -->
+                        <div class="pt-1">
+                            <div class="p-3 rounded-2xl bg-[#001F21]/60 border border-white/15 flex flex-col justify-between space-y-1.5">
                                 <div class="flex items-center justify-between gap-2 text-xs">
                                     <span class="text-teal-200/80 whitespace-nowrap">Đội đấu:</span>
                                     <strong class="text-white font-bold truncate">${escapeHTML(team.name)}</strong>
@@ -3943,9 +3928,9 @@
                     </button>
                 </div>
                 <p class="mt-2.5 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center leading-relaxed">Ảnh đại diện lưu trên web nhỏ nên thẻ có thể mờ. Chọn ảnh gốc trong máy để thẻ đăng Facebook nét hơn (ảnh chỉ dùng để tạo thẻ, không tải lên web).</p>${currentRole === 'GUEST' ? `
-                <button type="button" onclick="openSelfEditModal('${id}')" class="mt-2.5 w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-td-body border-2 border-td-primary/40 text-td-dark font-bold text-sm shadow-sm">
-                    ✏️ <span>Sửa thông tin (xác minh bằng SĐT đã đăng ký)</span>
-                </button>` : ''}`;
+                <div class="mt-2.5 flex justify-end">
+                    <button type="button" onclick="openSelfEditModal('${id}')" title="Sửa thông tin (xác minh bằng SĐT đã đăng ký)" aria-label="Sửa thông tin (xác minh bằng SĐT đã đăng ký)" class="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white/60 hover:bg-white border border-slate-200 text-base opacity-50 hover:opacity-100 transition">✏️</button>
+                </div>` : ''}`;
         }
 
         // Ảnh gốc độ phân giải cao chọn từ máy, chỉ giữ trong trình duyệt để vẽ thẻ (không lưu lên Firebase)
@@ -4130,14 +4115,7 @@
             }
             ctx.restore();
 
-            // STT
-            const stt = `STT #${ath.order || '-'}`;
-            ctx.font = `800 30px ${MONO}`;
-            const sttW = ctx.measureText(stt).width + 44;
-            ctx.fillStyle = '#001F21'; canvasRoundRect(ctx, (W - sttW) / 2, avY + AV - 26, sttW, 56, 28); ctx.fill();
-            ctx.lineWidth = 3; ctx.strokeStyle = '#FDE047'; ctx.stroke();
-            ctx.fillStyle = '#FDE047'; ctx.textAlign = 'center';
-            ctx.fillText(stt, W / 2, avY + AV + 12);
+            ctx.textAlign = 'center';
 
             // CLB
             const club = String(ath.club || 'FAST 30 năm').toUpperCase();
@@ -4159,21 +4137,14 @@
 
             // Ô thông số
             const boxY = 978, boxH = 150;
-            const g1 = ctx.createLinearGradient(64, boxY, 384, boxY + boxH);
-            g1.addColorStop(0, 'rgba(253,224,71,0.28)'); g1.addColorStop(1, 'rgba(245,158,11,0.10)');
-            ctx.fillStyle = g1; canvasRoundRect(ctx, 64, boxY, 320, boxH, 28); ctx.fill();
-            ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.stroke();
-            ctx.fillStyle = '#FDE68A'; ctx.font = `700 24px ${FONT}`; ctx.fillText('STT XOAY VÒNG', 224, boxY + 46);
-            ctx.fillStyle = '#FDE047'; ctx.font = `800 70px ${MONO}`; ctx.fillText((ath.teamId && ath.order) ? `#${ath.order}` : '—', 224, boxY + 122);
-
-            ctx.fillStyle = 'rgba(0,31,33,0.62)'; canvasRoundRect(ctx, 404, boxY, W - 468, boxH, 28); ctx.fill();
+            ctx.fillStyle = 'rgba(0,31,33,0.62)'; canvasRoundRect(ctx, 64, boxY, W - 128, boxH, 28); ctx.fill();
             ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.stroke();
             ctx.textAlign = 'left';
-            ctx.fillStyle = '#99F6E4'; ctx.font = `500 26px ${FONT}`; ctx.fillText('Đội thi đấu', 436, boxY + 48);
-            fitCanvasFont(ctx, team, W - 520, 38, 22, 700, FONT);
-            ctx.fillStyle = '#FFFFFF'; ctx.fillText(team, 436, boxY + 96);
+            ctx.fillStyle = '#99F6E4'; ctx.font = `500 26px ${FONT}`; ctx.fillText('Đội thi đấu', 100, boxY + 48);
+            fitCanvasFont(ctx, team, W - 200, 38, 22, 700, FONT);
+            ctx.fillStyle = '#FFFFFF'; ctx.fillText(team, 100, boxY + 96);
             ctx.fillStyle = isApproved ? '#6EE7B7' : '#FCD34D'; ctx.font = `700 24px ${FONT}`;
-            ctx.fillText(isApproved ? '● Hồ sơ đã duyệt' : '● Hồ sơ chờ duyệt', 436, boxY + 132);
+            ctx.fillText(isApproved ? '● Hồ sơ đã duyệt' : '● Hồ sơ chờ duyệt', 100, boxY + 132);
 
             // Chân thẻ + QR
             const qrSize = 160, qrX = W - 64 - qrSize, qrY = 1154 + 40;
@@ -4862,7 +4833,7 @@
                 if (rows.length === 0) {
                     standingsBody.innerHTML = `
                         <tr>
-                            <td colspan="6" class="py-8 px-4 text-center text-xs sm:text-sm text-td-textMuted">
+                            <td colspan="5" class="py-8 px-4 text-center text-xs sm:text-sm text-td-textMuted">
                                 Chưa có bảng xếp hạng vì Ban Tổ Chức chưa duyệt VĐV, xếp đội & tạo lịch thi đấu.
                             </td>
                         </tr>
@@ -4879,7 +4850,6 @@
                             <tr class="border-b border-slate-100 last:border-none hover:bg-td-body">
                                 <td class="py-3.5 pl-4 pr-2 sm:pl-6 whitespace-nowrap">${rankBadge}</td>
                                 <td class="py-3.5 px-2 sm:px-4 font-extrabold text-td-dark leading-snug">${escapeHTML(r.name)}</td>
-                                <td class="py-3.5 px-2 sm:px-4 text-center font-mono font-bold text-slate-600">${r.totalRating}</td>
                                 <td class="py-3.5 px-2 sm:px-4 text-center font-mono font-semibold text-slate-700">${r.played}</td>
                                 <td class="py-3.5 px-2 sm:px-4 text-center font-mono font-bold ${diffColor}">${diffText}</td>
                                 <td class="py-3.5 pl-2 pr-4 sm:pr-6 text-right font-mono font-black text-sm sm:text-base text-td-primary">${r.points}</td>

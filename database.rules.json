@@ -59,7 +59,8 @@
       ".read": true,
       ".write": "auth != null && (root.child('f30n_admins').child(auth.uid).val() === true || root.child('f30n_referees').child(auth.uid).val() === true)",
       "$athId": {
-        ".write": "!data.exists() && newData.exists() && root.child('f30n_cup').child('rosterLocked').val() !== true",
+        // Hạn đăng ký: trước 00:00 ngày 25/12/2026 giờ Việt Nam (BTC vẫn thêm được sau hạn)
+        ".write": "!data.exists() && newData.exists() && root.child('f30n_cup').child('rosterLocked').val() !== true && now < 1798131600000",
         ".validate": "newData.hasChildren(['id', 'name']) && newData.child('id').val() === $athId",
         "name":            { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
         "phone":           { ".validate": false },

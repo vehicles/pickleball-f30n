@@ -424,11 +424,12 @@
                             <div class="grid sm:grid-cols-2 gap-4 my-4 p-5 rounded-2xl bg-[#00282A]/55 border border-[#E5C158]/50 backdrop-blur-xs text-xs sm:text-sm">
                                 <div class="space-y-1.5">
                                     <div class="font-extrabold text-[#FDE047] uppercase tracking-wider text-xs">📅 Thời gian & Địa điểm</div>
-                                    <p class="text-teal-50">• <strong class="text-white">Thời gian:</strong> <span id="invite-time-text">Chủ Nhật, ngày 10/01/2027. Thi đấu 08:00 – 12:00; buổi trưa 12:00 – 14:30 Gala, trao Cúp & giao lưu.</span></p>
+                                    <p class="text-teal-50">• <strong class="text-white">Thời gian:</strong> <span id="invite-time-text">Chủ Nhật, ngày 10/01/2027. Thi đấu 08:00 – 12:00.</span></p>
+                                    <p class="text-teal-50">• <strong class="text-white">Gala trưa:</strong> <span id="invite-gala-text">12:00 – 14:30, trao Cúp & giao lưu.</span></p>
                                     <div id="invite-place-text" class="text-teal-50 space-y-1"><p>• <strong class="text-white">Địa điểm:</strong></p>
                                         <p class="pl-3">– Sân thi đấu: <strong class="text-white">Vạn Phúc City Pickleball</strong> (Thủ Đức, TP.HCM). <a href="https://www.google.com/maps/search/?api=1&amp;query=V%E1%BA%A1n+Ph%C3%BAc+City+Pickleball" target="_blank" rel="noopener noreferrer" class="underline text-[#FDE047] whitespace-nowrap">📍 Chỉ đường</a></p>
                                         <p class="pl-3">– Gala trưa: Nhà hàng ven sông, Thủ Đức. <a href="https://maps.app.goo.gl/bkKugX2XmQczDw338" target="_blank" rel="noopener noreferrer" class="underline text-[#FDE047] whitespace-nowrap">📍 Chỉ đường</a></p></div>
-                                    <p class="text-teal-50">• <strong class="text-white">Hạn đăng ký:</strong> hết ngày 24/12/2026.</p>
+                                    <p class="text-teal-50">• <strong class="text-white">Hạn đăng ký:</strong> hết ngày 07/01/2027.</p>
                                     <div class="text-teal-50 space-y-1"><p>• <strong class="text-white">Liên hệ BTC:</strong></p>
                                         <p class="pl-3">– Nguyễn Đức Huy: <a href="tel:0907553313" class="underline text-[#FDE047] whitespace-nowrap">0907 553 313</a></p>
                                         <p class="pl-3">– Trần Tuấn: <a href="tel:0904464896" class="underline text-[#FDE047] whitespace-nowrap">0904 464 896</a></p></div>
@@ -563,7 +564,7 @@
                             Đăng Ký Tham Gia Giải Đấu
                         </h2>
                         <p class="mt-3 text-sm text-slate-700">📅 Thi đấu <strong>Chủ Nhật 10/01/2027</strong> (08:00 – 12:00) tại <strong>Vạn Phúc City Pickleball</strong></p>
-                        <p class="mt-1 text-sm text-slate-700">⏰ Hạn đăng ký: <strong>hết ngày 24/12/2026</strong></p>
+                        <p class="mt-1 text-sm text-slate-700">⏰ Hạn đăng ký: <strong>hết ngày 07/01/2027</strong></p>
                         <p class="mt-1 mb-8 pb-6 border-b border-td-border text-sm text-slate-700">Liên hệ BTC:<br>– Nguyễn Đức Huy: <a href="tel:0907553313" class="font-semibold text-td-dark underline whitespace-nowrap">0907 553 313</a><br>– Trần Tuấn: <a href="tel:0904464896" class="font-semibold text-td-dark underline whitespace-nowrap">0904 464 896</a></p>
 
                         <div data-zalo-wrap class="hidden mb-6 p-4 rounded-2xl bg-[#0068FF]/5 border border-[#0068FF]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2481,8 +2482,8 @@
             return currentRole === 'BTC';
         }
 
-        // Hạn đăng ký: hết ngày 24/12/2026 (giờ Việt Nam). Luật Firebase cũng chặn sau mốc này.
-        const REG_DEADLINE_MS = Date.parse('2026-12-25T00:00:00+07:00');
+        // Hạn đăng ký: hết ngày 07/01/2027 (giờ Việt Nam). Luật Firebase cũng chặn sau mốc này.
+        const REG_DEADLINE_MS = Date.parse('2027-01-08T00:00:00+07:00');
         function isRegDeadlinePassed() { return Date.now() >= REG_DEADLINE_MS; }
         function canSubmitRegistration() {
             if (currentRole === 'REFEREE') return false;
@@ -2915,7 +2916,7 @@
                     : `<li class="text-sm text-slate-500 italic pl-2 border-l-2 border-amber-300">Danh sách cặp đấu vòng tròn sẽ hiển thị tự động ngay sau khi Ban Tổ Chức duyệt VĐV, xếp đội & tạo lịch thi đấu.</li>`;
 
                 morningList.innerHTML = `
-                    <li class="flex gap-3"><strong class="w-28 shrink-0 font-mono text-td-dark">Giai đoạn 1</strong><span>Mở cổng đăng ký VĐV theo Đơn vị / Công ty, đến hết ngày 24/12/2026.</span></li>
+                    <li class="flex gap-3"><strong class="w-28 shrink-0 font-mono text-td-dark">Giai đoạn 1</strong><span>Mở cổng đăng ký VĐV theo Đơn vị / Công ty, đến hết ngày 07/01/2027.</span></li>
                     <li class="flex gap-3"><strong class="w-28 shrink-0 font-mono text-td-dark">Giai đoạn 2</strong><span>Ban Tổ Chức duyệt hồ sơ VĐV, phân về các đội thi đấu & công bố lịch vòng tròn.</span></li>
                     <li class="space-y-2">
                         <div class="flex gap-3"><strong class="w-28 shrink-0 font-mono text-td-dark">Giai đoạn 3</strong><span><strong>Thi đấu vòng tròn 1 lượt (${mCount > 0 ? `${mCount} trận · ${tCount} đội` : 'Chờ xếp đội'}):</strong></span></div>
@@ -3168,7 +3169,7 @@
                     if (regTitle) regTitle.textContent = 'Chế Độ Trọng Tài Chỉ Được Xem Danh Sách';
                     if (regDesc) regDesc.innerHTML = 'Vai trò <strong>Trọng tài</strong> chỉ thực hiện điều hành chấm điểm trận đấu, không đăng ký hay chỉnh sửa danh sách VĐV.';
                 } else if (!appState.rosterLocked && isRegDeadlinePassed()) {
-                    if (regTitle) regTitle.textContent = 'Đã Hết Hạn Đăng Ký (24/12/2026)';
+                    if (regTitle) regTitle.textContent = 'Đã Hết Hạn Đăng Ký (07/01/2027)';
                     if (regDesc) regDesc.innerHTML = 'Cổng đăng ký đã đóng. Nếu cần đăng ký bổ sung, vui lòng liên hệ BTC: <strong>Nguyễn Đức Huy 0907 553 313</strong> hoặc <strong>Trần Tuấn 0904 464 896</strong>.';
                 } else {
                     if (regTitle) regTitle.textContent = 'Ban Tổ Chức Đã Chốt Danh Sách VĐV';
@@ -3339,10 +3340,11 @@
                 'Kính gửi: Ban Lãnh Đạo cùng Quý Đối tác, Quý Khách hàng và Toàn thể Vận động viên,',
                 'Hướng tới cột mốc kỷ niệm 30 năm thành lập Công ty Cổ phần Phần mềm Quản lý Doanh nghiệp FAST (1997 – 2027) với thông điệp “Am hiểu nghiệp vụ, Tận tâm đồng hành”, Ban Tổ Chức trân trọng kính mời Quý Đơn vị tham dự Giải F30N · PICKLEBALL CUP.',
                 `- Thời gian: ${document.getElementById('invite-time-text')?.textContent.trim() || 'BTC sẽ thông báo.'}`,
+                `- Gala trưa: ${document.getElementById('invite-gala-text')?.textContent.trim() || '12:00 – 14:30, trao Cúp & giao lưu.'}`,
                 '- Địa điểm:\n  + Sân thi đấu: Vạn Phúc City Pickleball (Thủ Đức, TP.HCM)\n  + Gala trưa: Nhà hàng ven sông, Thủ Đức – chỉ đường: https://maps.app.goo.gl/bkKugX2XmQczDw338',
                 '- Đội hình: 4 đội, mỗi đội 6 VĐV (4 Nam + 2 Nữ).',
                 `- Thể thức thi đấu: Đồng đội MLP Cuộn sóng ${waveStep} điểm chạm ${targetPts} điểm.`,
-                '- Hạn đăng ký: hết ngày 24/12/2026.',
+                '- Hạn đăng ký: hết ngày 07/01/2027.',
                 `- Link đăng ký trực tiếp: ${regLink}`,
                 '- Liên hệ BTC:\n  + Nguyễn Đức Huy: 0907 553 313\n  + Trần Tuấn: 0904 464 896',
                 'Trân trọng kính mời! - Ban Tổ Chức F30N – Công ty Phần mềm FAST'

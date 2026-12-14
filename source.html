@@ -232,8 +232,9 @@
                 </div>
 
                 <!-- Mobile Hamburger -->
-                <button type="button" onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-2xl text-td-textMain hover:bg-td-lightBg/60 focus:outline-none" aria-label="Mở menu">
-                    <i id="menu-toggle-icon" data-lucide="menu" class="w-6 h-6 transition-transform duration-300"></i>
+                <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-2xl text-td-textMain hover:bg-td-lightBg/60 focus:outline-none" aria-label="Mở menu" aria-controls="mobile-menu" aria-expanded="false">
+                    <i id="menu-icon-open" data-lucide="menu" class="w-6 h-6"></i>
+                    <i id="menu-icon-close" data-lucide="x" class="w-6 h-6 hidden"></i>
                 </button>
             </div>
         </div>
@@ -3297,12 +3298,25 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // Mở/đóng menu điện thoại: đổi biểu tượng ☰ ↔ ✕ và cập nhật aria cho nút
+        function setMobileMenuOpen(open) {
+            document.getElementById('mobile-menu')?.classList.toggle('hidden', !open);
+            document.getElementById('menu-icon-open')?.classList.toggle('hidden', open);
+            document.getElementById('menu-icon-close')?.classList.toggle('hidden', !open);
+            const btn = document.getElementById('mobile-menu-btn');
+            if (btn) {
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                btn.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+            }
+        }
         function toggleMobileMenu() {
-            document.getElementById('mobile-menu')?.classList.toggle('hidden');
+            const menu = document.getElementById('mobile-menu');
+            setMobileMenuOpen(!!menu && menu.classList.contains('hidden'));
         }
         function closeMobileMenu() {
-            document.getElementById('mobile-menu')?.classList.add('hidden');
+            setMobileMenuOpen(false);
         }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMobileMenu(); });
 
         // ==================== THƯ MỜI CHUNG ====================
         // Trên điện thoại chỉ hiện phần chính (Kính gửi, Thời gian, Thể thức); bấm để xem toàn văn

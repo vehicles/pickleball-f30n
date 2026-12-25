@@ -943,6 +943,8 @@
                         </h3>
                         <span id="live-matches-summary" class="text-xs font-extrabold text-rose-600"></span>
                     </div>
+                    <!-- Phát trực tiếp có tỷ số (PRISM Live): chỉ hiện ở chế độ BTC -->
+                    <div id="live-broadcast-panel" class="hidden"></div>
                     <div id="matches-grid-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6"></div>
                 </div>
             </div>
@@ -4842,6 +4844,7 @@
             if (typeof refAfterRender === 'function') setTimeout(refAfterRender, 0);
             if (typeof refConsole !== 'undefined' && refConsole.open) return; // màn hình trọng tài tự cập nhật, trang sẽ vẽ lại khi thoát
             syncLiveIndicatorPills();
+            renderLiveBroadcastPanel();
             if (window.TDF && TDF.isFormatMode()) { document.getElementById('wave-ko-board')?.classList.add('hidden'); TDF.renderOps(); if (typeof lucide !== 'undefined') lucide.createIcons(); return; }
             document.getElementById('mlp-standings-card')?.classList.remove('hidden');
             document.getElementById('format-standings')?.classList.add('hidden');
@@ -5367,6 +5370,9 @@
                     <button type="button" onclick="removeMatchStreamLink('${escapeHTML(m.id)}')" aria-label="Gỡ link livestream" class="px-3 py-2.5 rounded-2xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold transition">
                         ✕ Gỡ link
                     </button>` : ''}
+                    <button type="button" onclick="copyOverlayLink('tran', '${escapeHTML(m.id)}')" title="Link bảng tỷ số của trận này để dán vào PRISM Live (Widget → Web)" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold transition">
+                        📺 Link bảng tỷ số
+                    </button>
                 </div>`;
         }
 
@@ -5457,6 +5463,76 @@
             const frame = document.getElementById('stream-modal-frame');
             if (frame) frame.src = 'about:blank'; // dừng phát video
             document.removeEventListener('keydown', streamModalEscHandler);
+        }
+
+        // ==================== PHÁT TRỰC TIẾP CÓ TỶ SỐ (PRISM Live / OBS) ====================
+        // overlay.html?san=<sân> hoặc ?tran=<mã trận> là lớp phủ nền trong suốt: logo, tên đội / cặp VĐV và tỷ số.
+        const LIVESTREAM_GUIDE_URL = 'https://github.com/vehicles/pickleball-f30n/blob/main/docs/HUONG-DAN-LIVESTREAM-PRISM.md';
+        let liveQrOpenCourt = '';
+
+        function listMatchCourts() {
+            const courtOf = (m) => String(m.court || (String(m.round || '').match(/Sân\s*(\d+)/i) || [])[1] || '');
+            const list = [...new Set((appState.matches || []).map(courtOf).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
+            return list.length ? list : ['1'];
+        }
+
+        // kind: 'san' (theo sân, dùng cả buổi) hoặc 'tran' (đúng một trận)
+        function getOverlayUrl(kind, value, extra = '') {
+            const base = /^https?:$/.test(window.location.protocol)
+                ? window.location.href.split('#')[0].split('?')[0]
+                : PUBLIC_MLP_URL;
+            return `${base.replace(/[^/]*$/, '')}overlay.html?${kind}=${encodeURIComponent(value)}${extra}`;
+        }
+
+        async function copyOverlayLink(kind, value) {
+            const url = getOverlayUrl(kind, value);
+            const label = kind === 'san' ? `Sân ${value}` : `trận ${value}`;
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast(`📋 Đã sao chép link bảng tỷ số ${label}. Dán vào PRISM Live: Widget → Web.`);
+            } catch (_) {
+                await uiPrompt({ title: `Link bảng tỷ số ${label}`, message: 'Sao chép link dưới đây rồi dán vào PRISM Live (Widget → Web).', confirmText: 'Xong', input: { label: 'Link', value: url } });
+            }
+        }
+
+        async function toggleOverlayQr(court) {
+            liveQrOpenCourt = liveQrOpenCourt === court ? '' : court;
+            if (liveQrOpenCourt) {
+                try { await ensureQrLib(); } catch (_) { showToast('⚠️ Không tải được thư viện mã QR, hãy dùng nút Sao chép.'); liveQrOpenCourt = ''; }
+            }
+            renderLiveBroadcastPanel();
+        }
+
+        function renderLiveBroadcastPanel() {
+            const box = document.getElementById('live-broadcast-panel');
+            if (!box) return;
+            const show = isBtcMode() && (appState.matches || []).length > 0;
+            box.classList.toggle('hidden', !show);
+            if (!show) { box.innerHTML = ''; return; }
+            const rows = listMatchCourts().map(c => {
+                const court = escapeHTML(c);
+                const open = liveQrOpenCourt === c && window.qrcode;
+                return `<div class="p-3 rounded-2xl bg-white border border-slate-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-sm font-extrabold text-td-dark">Sân ${court}</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="copyOverlayLink('san', '${court}')" class="px-3 py-2 rounded-xl btn-td-primary text-xs font-extrabold">📋 Sao chép link</button>
+                            <button type="button" onclick="toggleOverlayQr('${court}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">${open ? 'Ẩn mã QR' : '▦ Mã QR'}</button>
+                            <a href="${escapeHTML(getOverlayUrl('san', c, '&nen=toi'))}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">👁 Xem thử</a>
+                        </div>
+                    </div>
+                    ${open ? `<div class="flex flex-col items-center gap-1.5 pt-1"><div class="w-44 h-44 p-2 bg-white rounded-xl border border-slate-200">${qrSvgMarkup(getOverlayUrl('san', c))}</div><span class="text-xs text-slate-500">Mở camera điện thoại quay để quét lấy link</span></div>` : ''}
+                </div>`;
+            }).join('');
+            box.innerHTML = `
+                <div class="p-4 sm:p-5 rounded-3xl bg-rose-50/60 border border-rose-200 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <h4 class="font-display font-extrabold text-base text-td-dark">📺 Phát trực tiếp có tỷ số</h4>
+                        <a href="${LIVESTREAM_GUIDE_URL}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-extrabold">📖 Hướng dẫn</a>
+                    </div>
+                    <p class="text-xs text-td-textMuted">Mở PRISM Live → <strong>Widget → Web</strong> → dán link của sân. Bảng tự hiện trận đang đấu và đổi ngay khi trọng tài bấm điểm. Muốn hiện đúng một trận, dùng nút <strong>📺 Link bảng tỷ số</strong> ở trận đó.</p>
+                    <div class="space-y-2">${rows}</div>
+                </div>`;
         }
 
         window.addEventListener('hashchange', syncPageFromHash);

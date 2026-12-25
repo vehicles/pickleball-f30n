@@ -5335,10 +5335,12 @@
                 };
             }
             if (host === 'facebook.com' || host === 'fb.watch' || host === 'fb.com') {
+                // Khung nhúng của Facebook chỉ nhận link gốc của video; link rút gọn (share/v/…, fb.watch) thì mở thẳng Facebook
+                const direct = host !== 'fb.watch' && (/\/(videos|posts|reel)\/./.test(url.pathname) || /^\d+$/.test(url.searchParams.get('v') || ''));
                 return {
                     platform: 'Facebook',
                     url: url.href,
-                    embed: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url.href)}&show_text=false&autoplay=true&allowfullscreen=true`
+                    embed: direct ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url.href)}&show_text=false&autoplay=true&allowfullscreen=true` : ''
                 };
             }
             return null;

@@ -98,7 +98,7 @@
         try {
             await Promise.all([
                 ...['600', '700'].map(w => document.fonts.load(`${w} 40px "Be Vietnam Pro"`, sample)),
-                document.fonts.load('700 40px "Barlow Condensed"', sample)
+                ...['700', 'italic 800', 'italic 900'].map(w => document.fonts.load(`${w} 40px "Barlow Condensed"`, sample))
             ]);
         } catch (_) {}
     }
@@ -158,6 +158,17 @@
         const r = Math.min((w - 20) / logo.width, (h - 12) / logo.height);
         ctx.drawImage(logo, cx - logo.width * r / 2, cy - logo.height * r / 2, logo.width * r, logo.height * r);
         ctx.restore();
+    }
+
+    // Mã QR luôn mở trang Điều hành (khách thấy trang Tỷ số trực tiếp)
+    function drawQr(ctx, x, y, size) {
+        if (!window.qrcode) return;
+        const { n, isDark } = buildQrMatrix(`${PUBLIC_MLP_URL}#dieu-hanh`);
+        canvasRoundRect(ctx, x, y, size, size, 12);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        const cell = Math.floor((size - 14) / n), o = (size - cell * n) / 2;
+        ctx.fillStyle = '#00282A';
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (isDark(r, c)) ctx.fillRect(Math.round(x + o) + c * cell, Math.round(y + o) + r * cell, cell, cell);
     }
 
     function drawQuestion(ctx, cx, cy, size) {
@@ -500,46 +511,174 @@
         return c;
     }
 
-    // Cặp hoặc VĐV đơn dùng ảnh thật: khung ảnh lớn viền vàng, tên ở chân khung
-    function drawPhotoCards(ctx, figures, people) {
-        const two = people.length === 2;
-        const cw = two ? 456 : 540, ch = 570, gap = 32, y = 196, R = 36, B = 9;
-        const x0 = (W - cw * people.length - gap * (people.length - 1)) / 2;
-        const glow = ctx.createRadialGradient(W / 2, y + ch / 2, 120, W / 2, y + ch / 2, 640);
-        glow.addColorStop(0, 'rgba(120,245,235,.5)'); glow.addColorStop(1, 'rgba(120,245,235,0)');
-        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-        people.forEach((p, i) => {
-            const x = x0 + i * (cw + gap);
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,30,32,.6)'; ctx.shadowBlur = 34 * S; ctx.shadowOffsetY = 12 * S;
-            canvasRoundRect(ctx, x, y, cw, ch, R);
-            const edge = ctx.createLinearGradient(x, y, x + cw, y + ch);
-            edge.addColorStop(0, '#FFF3BE'); edge.addColorStop(0.5, '#F3CE62'); edge.addColorStop(1, '#D9A33A');
-            ctx.fillStyle = edge; ctx.fill();
-            ctx.restore();
+    // Ảnh ra mắt cặp (hoặc VĐV đơn) theo kiểu thẻ VĐV bên MLP Tam Điệp: ảnh phủ rộng, tên nghiêng thật lớn,
+    // dấu xác nhận, chân thẻ vàng. Viền vàng bo góc, ngoài 4 góc trong suốt nên phải lưu PNG.
+    function drawPairCard(ctx, { entry, people, logo, figures }) {
+        const FRAME = 12, RADIUS = 64, M = 56, K = (W - FRAME * 2) / W, CH = (H - FRAME * 2) / K;
+        const GOLD = '#FFE53B', TEAL = '0,112,116';
+        const two = people.length === 2, PY = 168, PB = 900, FY = 1186; // ảnh từ PY đến PB, chân thẻ từ FY
+        const write = (text, x, y, { size, min = 24, maxW, font = POSTER, weight = '700', fill = '#fff', align = 'left' }) => {
+            ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+            fitCanvasFont(ctx, text, maxW, size, min, weight, font);
+            ctx.fillStyle = fill; ctx.fillText(text, x, y, maxW);
+            return ctx.measureText(text);
+        };
+        canvasRoundRect(ctx, 0, 0, W, H, RADIUS);
+        ctx.fillStyle = '#E5C158'; ctx.fill();
+        canvasRoundRect(ctx, FRAME, FRAME, W - FRAME * 2, H - FRAME * 2, RADIUS - FRAME); ctx.clip();
+        ctx.translate(FRAME, FRAME); ctx.scale(K, K);
+        const bg = ctx.createLinearGradient(0, 0, W, CH);
+        bg.addColorStop(0, '#00979C'); bg.addColorStop(0.5, '#00B0B5'); bg.addColorStop(1, '#00757A');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, CH);
 
+        // Ảnh: cặp thì chia đôi bằng đường chéo vàng
+        const TOPX = 576, BOTX = 504;
+        people.forEach((p, i) => {
+            const x = two && i ? BOTX : 0, w = two ? TOPX : W, h = PB - PY;
             ctx.save();
-            const ix = x + B, iy = y + B, iw = cw - B * 2, ih = ch - B * 2;
-            canvasRoundRect(ctx, ix, iy, iw, ih, R - B); ctx.clip();
-            const back = ctx.createLinearGradient(0, iy, 0, iy + ih);
-            back.addColorStop(0, `rgb(${LIGHT})`); back.addColorStop(1, `rgb(${NAVY})`);
-            ctx.fillStyle = back; ctx.fillRect(ix, iy, iw, ih);
-            if (p.photo) ctx.drawImage(cropPhoto(p.photo, p.face, Math.round(iw * S), Math.round(ih * S)), ix, iy, iw, ih);
+            if (two) {
+                ctx.beginPath();
+                ctx.moveTo(i ? W : 0, PY); ctx.lineTo(TOPX, PY); ctx.lineTo(BOTX, PB); ctx.lineTo(i ? W : 0, PB);
+                ctx.closePath(); ctx.clip();
+            }
+            if (p.photo) ctx.drawImage(cropPhoto(p.photo, p.face, Math.round(w * S), Math.round(h * S)), x, PY, w, h);
             else {
-                drawFigure(ctx, figures, x + cw / 2, iy + 90, 470, p.ath, p.i, { front: true });
-                figureQuestion(ctx, x + cw / 2, iy + 90, 470);
+                drawFigure(ctx, figures, x + w / 2, PY + 110, 560, p.ath, p.i, { front: true, mirror: i === 0 });
+                figureQuestion(ctx, x + w / 2, PY + 110, 560);
             }
             ctx.restore();
-
-            // Bảng tên đè lên chân khung
-            const name = upper(p.ath.name), nw = cw - 56, nh = 74, nx = x + 28, ny = y + ch - 40;
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,30,32,.5)'; ctx.shadowBlur = 16 * S; ctx.shadowOffsetY = 5 * S;
-            canvasRoundRect(ctx, nx, ny, nw, nh, 20);
-            ctx.fillStyle = goldFill(ctx, ny, ny + nh); ctx.fill();
-            ctx.restore();
-            centerText(ctx, name, x + cw / 2, ny + 54, { size: 50, maxW: nw - 36, fill: '#00484B', shadow: false });
         });
+        if (two) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,30,32,.5)'; ctx.shadowBlur = 14 * S;
+            ctx.strokeStyle = GOLD; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(TOPX, PY); ctx.lineTo(BOTX, PB); ctx.stroke();
+            ctx.restore();
+        }
+
+        // Phủ xanh trên và dưới để chữ nổi
+        ctx.fillStyle = `rgb(${TEAL})`; ctx.fillRect(0, 0, W, PY + 1);
+        const top = ctx.createLinearGradient(0, PY, 0, PY + 70);
+        top.addColorStop(0, `rgba(${TEAL},1)`); top.addColorStop(1, `rgba(${TEAL},0)`);
+        ctx.fillStyle = top; ctx.fillRect(0, PY, W, 70);
+        const fade = ctx.createLinearGradient(0, 610, 0, PB);
+        fade.addColorStop(0, `rgba(${TEAL},0)`); fade.addColorStop(0.55, `rgba(${TEAL},.72)`); fade.addColorStop(1, `rgba(${TEAL},1)`);
+        ctx.fillStyle = fade; ctx.fillRect(0, 610, W, PB - 610 + 1);
+        const base = ctx.createLinearGradient(0, PB, 0, FY);
+        base.addColorStop(0, `rgb(${TEAL})`); base.addColorStop(1, '#00585B');
+        ctx.fillStyle = base; ctx.fillRect(0, PB, W, CH - PB);
+
+        // Logo và tên giải
+        drawLogo(ctx, logo, M + 72, 94, 120);
+        const title = upper(field('title')), tx = M + 172, tw = W - tx - M;
+        const lines = balanceLines(ctx, title, 68, tw, 50);
+        lines.forEach((t, i) => write(t, tx, lines.length > 1 ? 84 + i * 58 : 116, { size: lines.length > 1 ? 54 : 68, maxW: tw, fill: GOLD }));
+
+        // Tên từng VĐV: họ và đệm nhỏ, tên gọi thật lớn; đơn vị ở trên.
+        // Xếp từ dưới lên theo chiều cao thật của chữ, để dấu (Ẫ, Ử, Ề…) không đè dòng trên; hai VĐV thẳng hàng nhau.
+        const GIVEN_Y = 956, nameW = two ? W / 2 - M - 34 : W - M * 2;
+        const names = people.map((p, i) => {
+            const words = upper(p.ath.name).split(/\s+/);
+            // "A. HUY", "C. LAN": giữ một dòng
+            const given = words.length === 2 && /^\p{L}{1,2}\.$/u.test(words[0]) ? words.splice(0).join(' ') : words.pop() || '';
+            return { x: two && i ? W / 2 + 34 : M, given, family: words.join(' '), club: upper(p.ath.club) };
+        });
+        const heights = (key, size, min, weight) => names.filter(n => n[key]).map(n => {
+            fitCanvasFont(ctx, n[key], nameW, size, min, weight, POSTER);
+            return ctx.measureText(n[key]);
+        });
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16 * S; ctx.shadowOffsetY = 4 * S;
+        let up = GIVEN_Y - Math.max(...heights('given', 156, 70, 'italic 900').map(b => b.actualBoundingBoxAscent));
+        names.forEach(n => write(n.given, n.x - 3, GIVEN_Y, { size: 156, min: 70, maxW: nameW, weight: 'italic 900', fill: GOLD }));
+        const fam = heights('family', 64, 34, 'italic 800');
+        if (fam.length) {
+            const y = up - 12 - Math.max(...fam.map(b => b.actualBoundingBoxDescent));
+            names.forEach(n => write(n.family, n.x, y, { size: 64, min: 34, maxW: nameW, weight: 'italic 800' }));
+            up = y - Math.max(...fam.map(b => b.actualBoundingBoxAscent));
+        }
+        ctx.restore();
+        names.filter(n => n.club).forEach(({ x, club }) => {
+            fitCanvasFont(ctx, club, nameW - 50, 32, 22, '700', POSTER);
+            const cw = Math.min(nameW, ctx.measureText(club).width + 46), cy = up - 18 - 48, k = 10;
+            const g = ctx.createLinearGradient(x, 0, x + cw, 0);
+            g.addColorStop(0, '#FF6B35'); g.addColorStop(1, '#E04E1B');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.moveTo(x + k, cy); ctx.lineTo(x + cw + k, cy); ctx.lineTo(x + cw, cy + 48); ctx.lineTo(x, cy + 48); ctx.closePath(); ctx.fill();
+            write(club, x + 26, cy + 35, { size: 32, min: 22, maxW: nameW - 50 });
+        });
+
+        // Cặp / đội và thể thức
+        const pairName = entry.label === entry.word ? '' : entry.label.replace(/^CẶP ĐẤU · /, '');
+        const stats = [[entry.label.startsWith('CẶP ĐẤU · ') ? 'ĐỘI THI ĐẤU' : entry.word, pairName || '', 300], ['THỂ THỨC', formatName(), 360]].filter(c => c[1]);
+        let sx = M;
+        stats.forEach(([label, value, width], i) => {
+            if (i) { ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(sx - 28, 1040, 2, 96); }
+            write(label, sx, 1062, { size: 23, maxW: width, font: TEXT, weight: '600', fill: '#C9FFF8' });
+            const m = write(value, sx, 1130, { size: 66, min: 36, maxW: width, fill: i ? '#fff' : GOLD });
+            sx += Math.min(width, m.width) + 58;
+        });
+        drawConfirmStamp(ctx, W - 166, 1068, 104, POSTER);
+
+        // Chân thẻ: thời gian, địa điểm, mã QR
+        const foot = ctx.createLinearGradient(0, 0, W, 0);
+        foot.addColorStop(0, '#FFE53B'); foot.addColorStop(1, '#FFC21A');
+        ctx.fillStyle = foot; ctx.fillRect(0, FY, W, CH - FY);
+        const QS = 132, qx = W - M - QS, qy = FY + (CH - FY - QS) / 2, PX = 470;
+        [['THỜI GIAN', field('time'), M, PX - M - 48], ['ĐỊA ĐIỂM', field('place'), PX, qx - PX - 28]].forEach(([label, value, x, maxW]) => {
+            write(label, x, 1238, { size: 22, maxW, font: TEXT, fill: '#7A3E00' });
+            const rows = balanceLines(ctx, value, 46, maxW, 38).map(t => t.replace(/^\s*·\s*|\s*·\s*$/g, ''));
+            rows.forEach((t, i) => write(t, x, 1290 + i * 38 - (rows.length > 1 ? 10 : 0), { size: rows.length > 1 ? 38 : 46, min: 22, maxW, fill: '#00282A' }));
+        });
+        ctx.fillStyle = 'rgba(0,40,42,.25)'; ctx.fillRect(PX - 26, FY + 26, 2, 104);
+        drawQr(ctx, qx, qy, QS);
+    }
+
+    // Con dấu "Xác nhận tham gia" như trên thẻ VĐV MLP (VĐV đã vào cặp là đã được BTC duyệt)
+    function drawConfirmStamp(ctx, cx, cy, size, family) {
+        const r = 164; // vẽ theo cỡ chuẩn rồi co về bán kính size
+        const INK = '#C9281C', PAPER = '#FFF8E7';
+        const arcText = (text, radius, center, inward) => {
+            const chars = [...text];
+            const widths = chars.map(c => ctx.measureText(c).width + 2);
+            const total = widths.reduce((a, b) => a + b, 0) / radius;
+            let a = center + (inward ? total / 2 : -total / 2);
+            chars.forEach((c, i) => {
+                const half = widths[i] / radius / 2;
+                a += inward ? -half : half;
+                ctx.save();
+                ctx.rotate(a); ctx.translate(0, -radius);
+                if (inward) ctx.rotate(Math.PI);
+                ctx.fillText(c, 0, 0);
+                ctx.restore();
+                a += inward ? -half : half;
+            });
+        };
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(-0.2); ctx.scale(size / r, size / r);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 30 * S; ctx.shadowOffsetY = 10 * S;
+        ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, r - 10, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, r - 50, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `700 27px ${family}`;
+        arcText('FAST 30 NĂM · 1997 - 2027', r - 31, 0, false);
+        arcText('VẬN ĐỘNG VIÊN', r - 31, Math.PI, true);
+        // Dấu tích
+        const tick = (y, s) => { ctx.beginPath(); ctx.moveTo(-s, y); ctx.lineTo(-s * 0.25, y + s * 0.7); ctx.lineTo(s, y - s * 0.75); ctx.stroke(); };
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 11;
+        tick(-76, 22);
+        // Dải chữ chính vượt ra ngoài vòng tròn
+        canvasRoundRect(ctx, -r - 14, -44, r * 2 + 28, 104, 12);
+        ctx.fillStyle = INK; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = PAPER; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.textBaseline = 'alphabetic';
+        ctx.font = `700 34px ${family}`; ctx.fillText('XÁC NHẬN', 0, -6);
+        ctx.font = `700 58px ${family}`; ctx.fillText('THAM GIA', 0, 46);
+        ctx.restore();
     }
 
     function drawFramedGrid(ctx, people, bottom) {
@@ -573,7 +712,7 @@
         ]);
         const people = members.map((ath, i) => ({ ath, i, photo: photos[i], cut: null }));
         let cutFailed = false;
-        const cards = real && people.length <= 2;
+        const cards = people.length <= 2;
         if (cards) await Promise.all(people.map(async p => { if (p.photo) p.face = await faceOf(p.photo); }));
         else if (real && cut && people.some(p => p.photo)) {
             try {
@@ -586,15 +725,18 @@
 
         const [canvas, ctx] = newCanvas(W * S, H * S);
         ctx.scale(S, S);
+        if (cards) {
+            drawPairCard(ctx, { entry, people, logo, figures });
+            return { canvas, cutFailed, png: true };
+        }
         const BASE = 862; // chân nhóm ảnh, dưới đó là phần chữ
         ctx.fillStyle = `rgb(${MAIN})`; ctx.fillRect(0, 0, W, H);
         if (bg) drawCover(ctx, bg, 0, 0, W, H);
-        const framed = real && !cards && (!cut || cutFailed);
+        const framed = real && (!cut || cutFailed);
         if (!real) drawFigureGroup(ctx, figures, people, BASE);
-        else if (!framed && !cards) drawGroup(ctx, figures, people, BASE);
+        else if (!framed) drawGroup(ctx, figures, people, BASE);
         drawTeamForeground(ctx, framed ? BASE + 8 : BASE);
         if (framed) drawFramedGrid(ctx, people, BASE - 40);
-        if (cards) drawPhotoCards(ctx, figures, people);
         drawLogo(ctx, logo, W / 2, 92, 140);
 
         const CX = W / 2;
@@ -635,16 +777,11 @@
             ctx.fillText(t, 188, ly, 420);
         });
         if (window.qrcode) {
-            const { n, isDark } = buildQrMatrix(`${PUBLIC_MLP_URL}#dieu-hanh`);
             canvasRoundRect(ctx, qx - 232, qy + 16, 250, QS - 32, 16);
             ctx.fillStyle = `rgb(${NAVY})`; ctx.fill();
             centerText(ctx, 'QUÉT MÃ QR', qx - 118, qy + 56, { size: 36, maxW: 200, shadow: false });
             centerText(ctx, 'Xem lịch đấu, tỷ số', qx - 118, qy + 82, { size: 18, maxW: 206, font: TEXT, weight: 600, shadow: false });
-            canvasRoundRect(ctx, qx, qy, QS, QS, 12);
-            ctx.fillStyle = '#fff'; ctx.fill();
-            const cell = Math.floor((QS - 14) / n), o = (QS - cell * n) / 2;
-            ctx.fillStyle = '#00282A';
-            for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (isDark(r, c)) ctx.fillRect(Math.round(qx + o) + c * cell, Math.round(qy + o) + r * cell, cell, cell);
+            drawQr(ctx, qx, qy, QS);
         }
         return { canvas, cutFailed };
     }
@@ -731,12 +868,12 @@
         if (files[key]) { URL.revokeObjectURL(files[key].url); delete files[key]; }
     }
 
-    async function show(key, canvas, name, myTurn) {
-        const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.9));
+    async function show(key, canvas, name, myTurn, type = 'image/jpeg') {
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('blob'))), type, 0.9));
         const src = await blobToDataUrl(blob); // trình duyệt trong Zalo chỉ nhấn giữ lưu được ảnh dạng data URL
         if (myTurn !== turn) return;
         const el = modal().querySelector(`[data-poster="${key}"]`);
-        const file = new File([blob], name, { type: 'image/jpeg' });
+        const file = new File([blob], name, { type });
         files[key] = { file, url: URL.createObjectURL(blob) };
         const img = el.querySelector('img');
         img.src = src; img.classList.remove('hidden');
@@ -796,8 +933,8 @@
         if (!entry.members.length) { setStatus('raMat', 'Đội này chưa có VĐV.'); return; }
         const real = box.querySelector('[data-real]').checked;
         if (real) setStatus('raMat', 'Đang xử lý ảnh VĐV… Lần đầu có thể mất khoảng nửa phút.');
-        await renderRaMat(key, { real }).then(async ({ canvas, cutFailed }) => {
-            await show('raMat', canvas, `Ra-mat-${slug}.jpg`, myTurn);
+        await renderRaMat(key, { real }).then(async ({ canvas, cutFailed, png }) => {
+            await show('raMat', canvas, `Ra-mat-${slug}.${png ? 'png' : 'jpg'}`, myTurn, png ? 'image/png' : 'image/jpeg');
             if (cutFailed && myTurn === turn) showToast('Máy này chưa tách được nền ảnh, đã dùng ảnh khung tròn.');
         }).catch(fail('raMat'));
     }

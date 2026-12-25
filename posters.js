@@ -487,28 +487,143 @@
         });
     }
 
-    // Cắt ảnh theo khung w×h (điểm ảnh thật), mặt nằm giữa, hơi cao; ảnh nhỏ thì làm nét lại sau khi phóng
-    function cropPhoto(photo, face, w, h) {
-        const fit = Math.max(w / photo.width, h / photo.height);
-        // Mặt nhỏ thì phóng thêm cho hai VĐV cân nhau; ảnh càng nhỏ càng ít phóng để khỏi mờ
-        const zoom = face ? Math.max(1, Math.min(photo.width >= 900 ? 2.5 : 1.8, h * 0.36 / (face.h * fit))) : 1;
-        const k = fit * zoom, sw = w / k, sh = h / k;
-        const clamp = (v, max) => Math.max(0, Math.min(max, v));
-        const sx = clamp((face ? face.x : photo.width / 2) - sw / 2, photo.width - sw);
-        const sy = clamp(face ? face.y - sh * 0.42 : (photo.height - sh) * 0.3, photo.height - sh);
-        const [c, cctx] = newCanvas(w, h);
-        cctx.filter = 'brightness(1.06) contrast(1.05) saturate(1.1)'; // Safari cũ bỏ qua dòng này, ảnh vẫn đúng
-        cctx.drawImage(photo, sx, sy, sw, sh, 0, 0, w, h);
-        if (k > 1.2) {
-            const [b, bctx] = newCanvas(w, h);
-            const small = newCanvas(Math.round(w / (k * 1.6)), Math.round(h / (k * 1.6)));
-            small[1].drawImage(c, 0, 0, small[0].width, small[0].height);
-            bctx.drawImage(small[0], 0, 0, w, h);
-            const img = cctx.getImageData(0, 0, w, h), blur = bctx.getImageData(0, 0, w, h).data, d = img.data;
-            for (let i = 0; i < d.length; i++) if (i % 4 !== 3) d[i] += (d[i] - blur[i]) * 0.55;
-            cctx.putImageData(img, 0, 0);
+    // ---------- Ảnh VĐV trong thẻ cặp ----------
+    // Ảnh được phép hụt một chút ở mép trên (đỉnh đầu không chui vào tiêu đề) và mép dưới (đã phủ màu)
+    const GAP = 0.1;
+    const coverScale = (photo, w, h) => Math.max(w / photo.width, h * (1 - GAP * 1.8) / photo.height);
+    // Chọn cỡ mặt chung (điểm ảnh) để hai VĐV bằng nhau mà ít phải phóng to nhất
+    function commonFace(people, w, h) {
+        const mins = people.filter(p => p.photo && p.face).map(p => p.face.h * coverScale(p.photo, w, h));
+        return Math.max(h * 0.25, ...mins);
+    }
+    // Phóng ảnh bằng Lanczos: mịn hơn hẳn cách phóng sẵn có của trình duyệt (nhất là Safari, hay bị răng cưa)
+    function lanczos(src, sw, sh, w, h) {
+        const taps = (from, to) => {
+            const ratio = from / to, list = [];
+            for (let i = 0; i < to; i++) {
+                const c = (i + 0.5) * ratio - 0.5, first = Math.floor(c) - 2, ws = [];
+                let sum = 0;
+                for (let t = 0; t < 6; t++) {
+                    const x = Math.PI * (c - first - t);
+                    const v = Math.abs(x) < 1e-6 ? 1 : 3 * Math.sin(x) * Math.sin(x / 3) / (x * x);
+                    ws.push(v); sum += v;
+                }
+                list.push({ at: ws.map((_, t) => Math.max(0, Math.min(from - 1, first + t))), ws: ws.map(v => v / sum) });
+            }
+            return list;
+        };
+        const tx = taps(sw, w), ty = taps(sh, h), mid = new Float32Array(w * sh * 3), out = new Float32Array(w * h * 3);
+        for (let y = 0; y < sh; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+            let v = 0;
+            for (let t = 0; t < 6; t++) v += src[(y * sw + tx[x].at[t]) * 4 + c] * tx[x].ws[t];
+            mid[(y * w + x) * 3 + c] = v;
         }
-        return c;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+            let v = 0;
+            for (let t = 0; t < 6; t++) v += mid[(ty[y].at[t] * w + x) * 3 + c] * ty[y].ws[t];
+            out[(y * w + x) * 3 + c] = v;
+        }
+        return out;
+    }
+    // Lọc nhiễu JPEG nhẹ: chỉ trộn các điểm gần màu nhau nên nét mặt, gọng kính vẫn sắc
+    function denoise(d, w, h) {
+        const src = new Uint8ClampedArray(d);
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+            const o = (y * w + x) * 4;
+            let sum = 0, a = 0, b = 0, c = 0;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const n = o + (dy * w + dx) * 4;
+                const diff = Math.abs(src[n] - src[o]) + Math.abs(src[n + 1] - src[o + 1]) + Math.abs(src[n + 2] - src[o + 2]);
+                const k = (dx || dy ? 0.6 : 1) * Math.exp(-diff * diff / 1400);
+                sum += k; a += src[n] * k; b += src[n + 1] * k; c += src[n + 2] * k;
+            }
+            d[o] = a / sum; d[o + 1] = b / sum; d[o + 2] = c / sum;
+        }
+    }
+    function boxBlur(v, w, h, r) {
+        const pass = (src, count, len, step, stride) => {
+            const out = new Float32Array(src.length), size = r * 2 + 1;
+            for (let l = 0; l < count; l++) {
+                const o = l * stride, at = (i) => src[o + Math.max(0, Math.min(len - 1, i)) * step];
+                let sum = 0;
+                for (let i = -r; i <= r; i++) sum += at(i);
+                for (let i = 0; i < len; i++) { out[o + i * step] = sum / size; sum += at(i + r + 1) - at(i - r); }
+            }
+            return out;
+        };
+        return pass(pass(v, h, w, 1, w), w, h, w, 1);
+    }
+
+    // Khung cắt trên ảnh gốc: mặt cao faceH, đỉnh đầu cách mép trên headAt (tỉ lệ khung) nếu ảnh cho phép
+    function frameOf(photo, face, w, h, faceH, headAt) {
+        const fit = coverScale(photo, w, h);
+        const k = face ? fit * Math.max(1, Math.min(photo.width >= 900 ? 3 : 1.8, faceH / (face.h * fit))) : fit;
+        const sw = w / k, sh = h / k;
+        const clamp = (v, lo, hi) => Math.max(Math.min(lo, hi), Math.min(hi, v));
+        const sx = clamp((face ? face.x : photo.width / 2) - sw / 2, 0, photo.width - sw);
+        const headTop = face ? face.y - face.h * 1.02 : photo.height * 0.05;
+        const sy = clamp(headTop - sh * headAt, -sh * GAP, photo.height - sh * (1 - GAP));
+        return { k, sw, sh, sx, sy, head: (headTop - sy) / sh };
+    }
+    // Độ cao đỉnh đầu chung cho cả cặp: theo người có đầu nằm thấp nhất trong ảnh
+    const HEAD = 0.085;
+    function commonHead(people, w, h, faceH) {
+        const heads = people.filter(p => p.photo && p.face).map(p => frameOf(p.photo, p.face, w, h, faceH, HEAD).head);
+        return Math.min(0.17, Math.max(HEAD, ...heads));
+    }
+
+    // Cắt ảnh theo khung w×h (điểm ảnh thật), phóng mịn, làm nét nhẹ
+    function cropPhoto(photo, face, w, h, faceH, headAt) {
+        const { k, sw, sh, sx, sy } = frameOf(photo, face, w, h, faceH, headAt);
+
+        // Phần khung quanh ảnh, ở độ phân giải gốc (ảnh nhỏ) hoặc cỡ in (ảnh lớn)
+        const z = k > 1 ? 1 : k, cw = Math.round(sw * z), ch = Math.round(sh * z);
+        const [c, cctx] = newCanvas(cw, ch);
+        const px = -sx * z, py = -sy * z, pw = photo.width * z, ph = photo.height * z;
+        // Mép hụt: kéo dài vài hàng điểm ảnh ngoài cùng, làm mờ cho tiệp
+        const strip = Math.max(1, photo.height * 0.012), [s, sctx] = newCanvas(24, 1);
+        const extend = (from, y, height) => {
+            if (height <= 0) return;
+            sctx.drawImage(photo, 0, from, photo.width, strip, 0, 0, 24, 1);
+            cctx.drawImage(s, 0, 0, 24, 1, px, y, pw, height);
+        };
+        extend(0, 0, Math.ceil(py) + 1);
+        extend(photo.height - strip, Math.floor(py + ph) - 1, ch - Math.floor(py + ph) + 1);
+        // Ảnh phủ lên, mép hụt tan dần vào phần kéo dài để không thấy đường nối
+        const [layer, lctx] = newCanvas(cw, ch);
+        lctx.drawImage(photo, px, py, pw, ph);
+        lctx.globalCompositeOperation = 'destination-out';
+        const feather = (edge, inner) => {
+            const g = lctx.createLinearGradient(0, edge, 0, inner);
+            g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            lctx.fillStyle = g; lctx.fillRect(0, Math.min(edge, inner), cw, Math.abs(inner - edge));
+        };
+        if (py > 0) feather(Math.floor(py), py + ch * 0.05);
+        if (py + ph < ch) feather(Math.ceil(py + ph), py + ph - ch * 0.12);
+        cctx.drawImage(layer, 0, 0);
+
+        const img = cctx.getImageData(0, 0, cw, ch);
+        if (k > 1) denoise(img.data, cw, ch);
+        const [out, octx] = newCanvas(w, h), res = octx.createImageData(w, h), d = res.data, N = w * h;
+        const big = lanczos(img.data, cw, ch, w, h), luma = new Float32Array(N);
+        for (let i = 0; i < N; i++) luma[i] = big[i * 3] * 0.299 + big[i * 3 + 1] * 0.587 + big[i * 3 + 2] * 0.114;
+        // Ảnh tối thì nâng sáng nhẹ theo vùng mặt
+        let light = 0, count = 0;
+        const fx = face ? (face.x - sx) * k : w / 2, fy = face ? (face.y - sy) * k : h * 0.35, fr = face ? face.h * k * 0.35 : w * 0.15;
+        for (let y = Math.max(0, Math.round(fy - fr)); y < Math.min(h, fy + fr); y += 3) for (let x = Math.max(0, Math.round(fx - fr)); x < Math.min(w, fx + fr); x += 3) { light += luma[y * w + x]; count++; }
+        const mean = count ? Math.max(20, light / count) : 140;
+        const gamma = Math.max(0.78, Math.min(1, Math.log(150 / 255) / Math.log(Math.min(250, mean) / 255)));
+        // Làm nét trên độ sáng (không gây viền màu), có chặn biên để không hằn viền trắng
+        const soft = boxBlur(boxBlur(luma, w, h, Math.max(1, Math.round(k * 0.7))), w, h, Math.max(1, Math.round(k * 0.7)));
+        const amount = k > 1 ? 0.9 : 0.25;
+        for (let i = 0; i < N; i++) {
+            const add = Math.max(-22, Math.min(22, (luma[i] - soft[i]) * amount));
+            const l = luma[i] + add, g = 255 * Math.pow(Math.max(0, Math.min(255, l)) / 255, gamma);
+            for (let ch3 = 0; ch3 < 3; ch3++) d[i * 4 + ch3] = g + (big[i * 3 + ch3] - luma[i]) * 1.08;
+            d[i * 4 + 3] = 255;
+        }
+        octx.putImageData(res, 0, 0);
+        return out;
     }
 
     // Ảnh ra mắt cặp (hoặc VĐV đơn) theo kiểu thẻ VĐV bên MLP Tam Điệp: ảnh phủ rộng, tên nghiêng thật lớn,
@@ -532,7 +647,8 @@
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, CH);
 
         // Ảnh: cặp thì chia đôi bằng đường chéo vàng
-        const TOPX = 576, BOTX = 504;
+        const TOPX = 576, BOTX = 504, PW = Math.round((two ? TOPX : W) * S), PHH = Math.round((PB - PY) * S);
+        const faceH = commonFace(people, PW, PHH), headAt = commonHead(people, PW, PHH, faceH);
         people.forEach((p, i) => {
             const x = two && i ? BOTX : 0, w = two ? TOPX : W, h = PB - PY;
             ctx.save();
@@ -541,32 +657,34 @@
                 ctx.moveTo(i ? W : 0, PY); ctx.lineTo(TOPX, PY); ctx.lineTo(BOTX, PB); ctx.lineTo(i ? W : 0, PB);
                 ctx.closePath(); ctx.clip();
             }
-            if (p.photo) ctx.drawImage(cropPhoto(p.photo, p.face, Math.round(w * S), Math.round(h * S)), x, PY, w, h);
+            if (p.photo) ctx.drawImage(cropPhoto(p.photo, p.face, PW, PHH, faceH, headAt), x, PY, w, h);
             else {
                 drawFigure(ctx, figures, x + w / 2, PY + 110, 560, p.ath, p.i, { front: true, mirror: i === 0 });
                 figureQuestion(ctx, x + w / 2, PY + 110, 560);
             }
             ctx.restore();
         });
-        if (two) {
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,30,32,.5)'; ctx.shadowBlur = 14 * S;
-            ctx.strokeStyle = GOLD; ctx.lineWidth = 9;
-            ctx.beginPath(); ctx.moveTo(TOPX, PY); ctx.lineTo(BOTX, PB); ctx.stroke();
-            ctx.restore();
-        }
-
         // Phủ xanh trên và dưới để chữ nổi
         ctx.fillStyle = `rgb(${TEAL})`; ctx.fillRect(0, 0, W, PY + 1);
-        const top = ctx.createLinearGradient(0, PY, 0, PY + 70);
+        const top = ctx.createLinearGradient(0, PY, 0, PY + 44);
         top.addColorStop(0, `rgba(${TEAL},1)`); top.addColorStop(1, `rgba(${TEAL},0)`);
-        ctx.fillStyle = top; ctx.fillRect(0, PY, W, 70);
+        ctx.fillStyle = top; ctx.fillRect(0, PY, W, 44);
         const fade = ctx.createLinearGradient(0, 610, 0, PB);
         fade.addColorStop(0, `rgba(${TEAL},0)`); fade.addColorStop(0.55, `rgba(${TEAL},.72)`); fade.addColorStop(1, `rgba(${TEAL},1)`);
         ctx.fillStyle = fade; ctx.fillRect(0, 610, W, PB - 610 + 1);
         const base = ctx.createLinearGradient(0, PB, 0, FY);
         base.addColorStop(0, `rgb(${TEAL})`); base.addColorStop(1, '#00585B');
         ctx.fillStyle = base; ctx.fillRect(0, PB, W, CH - PB);
+
+        // Đường chéo vàng, mờ dần ở hai đầu
+        if (two) {
+            const line = ctx.createLinearGradient(0, PY, 0, PB - 40);
+            line.addColorStop(0, 'rgba(255,229,59,0)'); line.addColorStop(0.08, GOLD); line.addColorStop(0.72, GOLD); line.addColorStop(1, 'rgba(255,229,59,0)');
+            ctx.save();
+            ctx.strokeStyle = line; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(TOPX, PY); ctx.lineTo(BOTX, PB); ctx.stroke();
+            ctx.restore();
+        }
 
         // Logo và tên giải
         drawLogo(ctx, logo, M + 72, 94, 120);
@@ -618,7 +736,7 @@
             const m = write(value, sx, 1130, { size: 66, min: 36, maxW: width, fill: i ? '#fff' : GOLD });
             sx += Math.min(width, m.width) + 58;
         });
-        drawConfirmStamp(ctx, W - 166, 1068, 104, POSTER);
+        drawConfirmStamp(ctx, W - 158, 1082, 92, POSTER);
 
         // Chân thẻ: thời gian, địa điểm, mã QR
         const foot = ctx.createLinearGradient(0, 0, W, 0);

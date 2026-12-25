@@ -742,14 +742,17 @@
         const foot = ctx.createLinearGradient(0, 0, W, 0);
         foot.addColorStop(0, '#FFE53B'); foot.addColorStop(1, '#FFC21A');
         ctx.fillStyle = foot; ctx.fillRect(0, FY, W, CH - FY);
-        const QS = 132, qx = W - M - QS, qy = FY + (CH - FY - QS) / 2, PX = 470;
+        const QS = 116, qx = W - M - QS - 10, qy = FY + 8, PX = 470;
         [['THỜI GIAN', field('time'), M, PX - M - 48], ['ĐỊA ĐIỂM', field('place'), PX, qx - PX - 28]].forEach(([label, value, x, maxW]) => {
             write(label, x, 1238, { size: 22, maxW, font: TEXT, fill: '#7A3E00' });
             const rows = balanceLines(ctx, value, 46, maxW, 38).map(t => t.replace(/^\s*·\s*|\s*·\s*$/g, ''));
             rows.forEach((t, i) => write(t, x, 1290 + i * 38 - (rows.length > 1 ? 10 : 0), { size: rows.length > 1 ? 38 : 46, min: 22, maxW, fill: '#00282A' }));
         });
         ctx.fillStyle = 'rgba(0,40,42,.25)'; ctx.fillRect(PX - 26, FY + 26, 2, 104);
-        drawQr(ctx, qx, qy, QS);
+        if (window.qrcode) {
+            drawQr(ctx, qx, qy, QS);
+            centerText(ctx, 'QUÉT XEM TỶ SỐ', qx + QS / 2, qy + QS + 26, { size: 23, maxW: 156, fill: '#00282A', shadow: false });
+        }
     }
 
     // Con dấu "Xác nhận tham gia" như trên thẻ VĐV MLP (VĐV đã vào cặp là đã được BTC duyệt)

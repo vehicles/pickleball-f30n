@@ -256,6 +256,40 @@
 
     // Ảnh đã tách nền giữ trong phiên: theo đối tượng ảnh, và theo chuỗi ảnh với ảnh lưu trong dữ liệu giải
     const cutoutCache = new WeakMap(), cutoutBySrc = new Map();
+    const biggestFace = (faces, src) => (faces.detect(src).detections || [])
+        .map(d => d.boundingBox).filter(Boolean)
+        .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    // Vị trí khuôn mặt theo toạ độ ảnh gốc; null nếu không thấy mặt hoặc máy không tải được bộ nhận diện
+    async function faceOf(photo) {
+        try {
+            const wait = new Promise((_, reject) => setTimeout(() => reject(new Error('face timeout')), 15000));
+            const { faces } = await Promise.race([loadVision(), wait]);
+            const k = Math.min(1, 640 / Math.max(photo.width, photo.height));
+            const [src, sctx] = newCanvas(Math.round(photo.width * k), Math.round(photo.height * k));
+            sctx.drawImage(photo, 0, 0, src.width, src.height);
+            let b = biggestFace(faces, src);
+            // Bộ nhận diện hay bỏ sót mặt nhỏ: soi lại từng góc và giữa ảnh, phóng to
+            if (!b) {
+                const tw = src.width * 0.6, th = src.height * 0.6;
+                let best = 0; // lấy kết quả chắc chắn nhất, vì ảnh phóng to dễ nhận nhầm logo, hoa văn
+                for (const [fx, fy] of [[0.5, 0.5], [0, 0], [1, 0], [0.5, 0], [0, 1], [1, 1]]) {
+                    const ox = (src.width - tw) * fx, oy = (src.height - th) * fy, z = 640 / Math.max(tw, th);
+                    const [tile, tctx] = newCanvas(Math.round(tw * z), Math.round(th * z));
+                    tctx.drawImage(src, ox, oy, tw, th, 0, 0, tile.width, tile.height);
+                    for (const { boundingBox: t, categories } of faces.detect(tile).detections || []) {
+                        const score = categories?.[0]?.score || 0;
+                        if (!t || score <= best) continue;
+                        best = score;
+                        b = { originX: ox + t.originX / z, originY: oy + t.originY / z, width: t.width / z, height: t.height / z };
+                    }
+                }
+            }
+            return b ? { x: (b.originX + b.width / 2) / k, y: (b.originY + b.height / 2) / k, h: b.height / k } : null;
+        } catch (err) {
+            console.warn('Không tìm được khuôn mặt:', err);
+            return null;
+        }
+    }
     // Trả về { img, face:{x,y,h} } theo toạ độ của img; null nếu ảnh không có người
     async function cutout(photo) {
         const hit = cutoutCache.get(photo) || cutoutBySrc.get(photo.src);
@@ -266,9 +300,7 @@
         const [src, sctx] = newCanvas(w, h);
         sctx.drawImage(photo, 0, 0, w, h);
 
-        const box = (faces.detect(src).detections || [])
-            .map(d => d.boundingBox).filter(Boolean)
-            .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        const box = biggestFace(faces, src);
         const res = segmenter.segment(src);
         const mask = res.confidenceMasks[res.confidenceMasks.length - 1];
         const data = mask.getAsFloat32Array(), mw = mask.width, mh = mask.height;
@@ -444,6 +476,72 @@
         });
     }
 
+    // Cắt ảnh theo khung w×h (điểm ảnh thật), mặt nằm giữa, hơi cao; ảnh nhỏ thì làm nét lại sau khi phóng
+    function cropPhoto(photo, face, w, h) {
+        const fit = Math.max(w / photo.width, h / photo.height);
+        // Mặt nhỏ thì phóng thêm cho hai VĐV cân nhau; ảnh càng nhỏ càng ít phóng để khỏi mờ
+        const zoom = face ? Math.max(1, Math.min(photo.width >= 900 ? 2.5 : 1.8, h * 0.36 / (face.h * fit))) : 1;
+        const k = fit * zoom, sw = w / k, sh = h / k;
+        const clamp = (v, max) => Math.max(0, Math.min(max, v));
+        const sx = clamp((face ? face.x : photo.width / 2) - sw / 2, photo.width - sw);
+        const sy = clamp(face ? face.y - sh * 0.42 : (photo.height - sh) * 0.3, photo.height - sh);
+        const [c, cctx] = newCanvas(w, h);
+        cctx.filter = 'brightness(1.06) contrast(1.05) saturate(1.1)'; // Safari cũ bỏ qua dòng này, ảnh vẫn đúng
+        cctx.drawImage(photo, sx, sy, sw, sh, 0, 0, w, h);
+        if (k > 1.2) {
+            const [b, bctx] = newCanvas(w, h);
+            const small = newCanvas(Math.round(w / (k * 1.6)), Math.round(h / (k * 1.6)));
+            small[1].drawImage(c, 0, 0, small[0].width, small[0].height);
+            bctx.drawImage(small[0], 0, 0, w, h);
+            const img = cctx.getImageData(0, 0, w, h), blur = bctx.getImageData(0, 0, w, h).data, d = img.data;
+            for (let i = 0; i < d.length; i++) if (i % 4 !== 3) d[i] += (d[i] - blur[i]) * 0.55;
+            cctx.putImageData(img, 0, 0);
+        }
+        return c;
+    }
+
+    // Cặp hoặc VĐV đơn dùng ảnh thật: khung ảnh lớn viền vàng, tên ở chân khung
+    function drawPhotoCards(ctx, figures, people) {
+        const two = people.length === 2;
+        const cw = two ? 456 : 540, ch = 570, gap = 32, y = 196, R = 36, B = 9;
+        const x0 = (W - cw * people.length - gap * (people.length - 1)) / 2;
+        const glow = ctx.createRadialGradient(W / 2, y + ch / 2, 120, W / 2, y + ch / 2, 640);
+        glow.addColorStop(0, 'rgba(120,245,235,.5)'); glow.addColorStop(1, 'rgba(120,245,235,0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+        people.forEach((p, i) => {
+            const x = x0 + i * (cw + gap);
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,30,32,.6)'; ctx.shadowBlur = 34 * S; ctx.shadowOffsetY = 12 * S;
+            canvasRoundRect(ctx, x, y, cw, ch, R);
+            const edge = ctx.createLinearGradient(x, y, x + cw, y + ch);
+            edge.addColorStop(0, '#FFF3BE'); edge.addColorStop(0.5, '#F3CE62'); edge.addColorStop(1, '#D9A33A');
+            ctx.fillStyle = edge; ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            const ix = x + B, iy = y + B, iw = cw - B * 2, ih = ch - B * 2;
+            canvasRoundRect(ctx, ix, iy, iw, ih, R - B); ctx.clip();
+            const back = ctx.createLinearGradient(0, iy, 0, iy + ih);
+            back.addColorStop(0, `rgb(${LIGHT})`); back.addColorStop(1, `rgb(${NAVY})`);
+            ctx.fillStyle = back; ctx.fillRect(ix, iy, iw, ih);
+            if (p.photo) ctx.drawImage(cropPhoto(p.photo, p.face, Math.round(iw * S), Math.round(ih * S)), ix, iy, iw, ih);
+            else {
+                drawFigure(ctx, figures, x + cw / 2, iy + 90, 470, p.ath, p.i, { front: true });
+                figureQuestion(ctx, x + cw / 2, iy + 90, 470);
+            }
+            ctx.restore();
+
+            // Bảng tên đè lên chân khung
+            const name = upper(p.ath.name), nw = cw - 56, nh = 74, nx = x + 28, ny = y + ch - 40;
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,30,32,.5)'; ctx.shadowBlur = 16 * S; ctx.shadowOffsetY = 5 * S;
+            canvasRoundRect(ctx, nx, ny, nw, nh, 20);
+            ctx.fillStyle = goldFill(ctx, ny, ny + nh); ctx.fill();
+            ctx.restore();
+            centerText(ctx, name, x + cw / 2, ny + 54, { size: 50, maxW: nw - 36, fill: '#00484B', shadow: false });
+        });
+    }
+
     function drawFramedGrid(ctx, people, bottom) {
         const top = 190;
         const rows = groupRows(people.length);
@@ -475,7 +573,9 @@
         ]);
         const people = members.map((ath, i) => ({ ath, i, photo: photos[i], cut: null }));
         let cutFailed = false;
-        if (real && cut && people.some(p => p.photo)) {
+        const cards = real && people.length <= 2;
+        if (cards) await Promise.all(people.map(async p => { if (p.photo) p.face = await faceOf(p.photo); }));
+        else if (real && cut && people.some(p => p.photo)) {
             try {
                 for (const p of people) if (p.photo) p.cut = await cutout(p.photo);
             } catch (err) {
@@ -489,11 +589,12 @@
         const BASE = 862; // chân nhóm ảnh, dưới đó là phần chữ
         ctx.fillStyle = `rgb(${MAIN})`; ctx.fillRect(0, 0, W, H);
         if (bg) drawCover(ctx, bg, 0, 0, W, H);
-        const framed = real && (!cut || cutFailed);
+        const framed = real && !cards && (!cut || cutFailed);
         if (!real) drawFigureGroup(ctx, figures, people, BASE);
-        else if (!framed) drawGroup(ctx, figures, people, BASE);
+        else if (!framed && !cards) drawGroup(ctx, figures, people, BASE);
         drawTeamForeground(ctx, framed ? BASE + 8 : BASE);
         if (framed) drawFramedGrid(ctx, people, BASE - 40);
+        if (cards) drawPhotoCards(ctx, figures, people);
         drawLogo(ctx, logo, W / 2, 92, 140);
 
         const CX = W / 2;
@@ -534,11 +635,11 @@
             ctx.fillText(t, 188, ly, 420);
         });
         if (window.qrcode) {
-            const { n, isDark } = buildQrMatrix(PUBLIC_MLP_URL);
+            const { n, isDark } = buildQrMatrix(`${PUBLIC_MLP_URL}#dieu-hanh`);
             canvasRoundRect(ctx, qx - 232, qy + 16, 250, QS - 32, 16);
             ctx.fillStyle = `rgb(${NAVY})`; ctx.fill();
             centerText(ctx, 'QUÉT MÃ QR', qx - 118, qy + 56, { size: 36, maxW: 200, shadow: false });
-            centerText(ctx, 'Xem đội, lịch đấu, tỷ số', qx - 118, qy + 82, { size: 18, maxW: 206, font: TEXT, weight: 600, shadow: false });
+            centerText(ctx, 'Xem lịch đấu, tỷ số', qx - 118, qy + 82, { size: 18, maxW: 206, font: TEXT, weight: 600, shadow: false });
             canvasRoundRect(ctx, qx, qy, QS, QS, 12);
             ctx.fillStyle = '#fff'; ctx.fill();
             const cell = Math.floor((QS - 14) / n), o = (QS - cell * n) / 2;
@@ -694,7 +795,7 @@
         if (!entry) { setStatus('raMat', 'Chọn một cặp hoặc một đội ở trên để tạo ảnh ra mắt.'); return; }
         if (!entry.members.length) { setStatus('raMat', 'Đội này chưa có VĐV.'); return; }
         const real = box.querySelector('[data-real]').checked;
-        if (real) setStatus('raMat', 'Đang tách nền ảnh VĐV… Lần đầu có thể mất khoảng nửa phút.');
+        if (real) setStatus('raMat', 'Đang xử lý ảnh VĐV… Lần đầu có thể mất khoảng nửa phút.');
         await renderRaMat(key, { real }).then(async ({ canvas, cutFailed }) => {
             await show('raMat', canvas, `Ra-mat-${slug}.jpg`, myTurn);
             if (cutFailed && myTurn === turn) showToast('Máy này chưa tách được nền ảnh, đã dùng ảnh khung tròn.');

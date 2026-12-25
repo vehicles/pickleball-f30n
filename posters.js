@@ -751,7 +751,7 @@
         ctx.fillStyle = 'rgba(0,40,42,.25)'; ctx.fillRect(PX - 26, FY + 26, 2, 104);
         if (window.qrcode) {
             drawQr(ctx, qx, qy, QS);
-            centerText(ctx, 'QUÉT XEM TỶ SỐ', qx + QS / 2, qy + QS + 26, { size: 23, maxW: 156, fill: '#00282A', shadow: false });
+            centerText(ctx, 'Quét xem tỷ số', qx + QS / 2, qy + QS + 26, { size: 26, maxW: 156, fill: '#00282A', shadow: false });
         }
     }
 

@@ -26,7 +26,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@1.91.0/dist/umd/lucide.min.js"></script>
@@ -758,6 +758,10 @@
 
                         <button type="button" id="btn-export-teams-csv" onclick="exportTeamsCSV()" class="hidden px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">
                             📥 Xuất danh sách (CSV)
+                        </button>
+
+                        <button type="button" id="btn-export-posters" onclick="TeamPosters.open()" class="hidden px-4 py-2.5 rounded-2xl bg-td-dark hover:bg-td-deeper text-white text-xs font-extrabold shadow-xs">
+                            🖼️ Tạo ảnh cặp đấu
                         </button>
 
                         <a href="#dang-ky" onclick="switchPageView('register'); return false;" id="btn-teams-add-athlete" class="px-5 py-2.5 rounded-2xl btn-td-orange text-xs sm:text-sm font-bold shadow-md">
@@ -4506,6 +4510,7 @@
 
             const btcEditable = isBtcMode();
             const teamKeys = Object.keys(appState.teams);
+            document.getElementById('btn-export-posters')?.classList.toggle('hidden', !(btcEditable && window.TeamPosters && TeamPosters.hasTeams()));
 
             const pendingList = appState.athletes
                 .filter(a => a.pendingApproval)
@@ -4592,6 +4597,7 @@
                                 <div class="space-y-2.5">
                                     ${rowsHtml || '<p class="text-xs text-slate-400 italic text-center py-6">Chưa có VĐV nào trong đội.</p>'}
                                 </div>
+                                ${window.TeamPosters ? TeamPosters.cardButtonsHtml(teamId) : ''}
                             </div>
                         `;
                     }).join('')}
@@ -5477,5 +5483,7 @@
     <!-- Đổi số v= mỗi lần sửa formats.js để trình duyệt / Zalo tải bản mới -->
     <script src="formats.js?v=20261213-3"></script>
     <script src="referee.js?v=20261213-2"></script>
+    <!-- Đổi số v= mỗi lần sửa posters.js -->
+    <script src="posters.js?v=20261225-1"></script>
 </body>
 </html>

@@ -635,11 +635,11 @@
             ctx.fillText(t, 188, ly, 420);
         });
         if (window.qrcode) {
-            const { n, isDark } = buildQrMatrix(PUBLIC_MLP_URL);
+            const { n, isDark } = buildQrMatrix(`${PUBLIC_MLP_URL}#dieu-hanh`);
             canvasRoundRect(ctx, qx - 232, qy + 16, 250, QS - 32, 16);
             ctx.fillStyle = `rgb(${NAVY})`; ctx.fill();
             centerText(ctx, 'QUÉT MÃ QR', qx - 118, qy + 56, { size: 36, maxW: 200, shadow: false });
-            centerText(ctx, 'Xem đội, lịch đấu, tỷ số', qx - 118, qy + 82, { size: 18, maxW: 206, font: TEXT, weight: 600, shadow: false });
+            centerText(ctx, 'Xem lịch đấu, tỷ số', qx - 118, qy + 82, { size: 18, maxW: 206, font: TEXT, weight: 600, shadow: false });
             canvasRoundRect(ctx, qx, qy, QS, QS, 12);
             ctx.fillStyle = '#fff'; ctx.fill();
             const cell = Math.floor((QS - 14) / n), o = (QS - cell * n) / 2;
